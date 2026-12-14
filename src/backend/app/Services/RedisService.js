@@ -12,12 +12,21 @@ client.on('error', error => {
     console.error('[REDIS]', error.message);
 });
 
+let connecting;
+
 export default class RedisService {
     static async connect() {
-        if (!client.isOpen) {
-            await client.connect();
+        if (connecting) {
+            await connecting;
+        } else if (!client.isOpen) {
+            connecting = client.connect();
 
-            console.log('[REDIS] Conectado');
+            try {
+                await connecting;
+                console.log('[REDIS] Conectado');
+            } finally {
+                connecting = null;
+            }
         }
 
         return client;
@@ -42,4 +51,10 @@ export default class RedisService {
 
         return redis.del(key);
     }
-}   
+
+    static async disconnect() {
+        if (client.isOpen) {
+            await client.quit();
+        }
+    }
+}
