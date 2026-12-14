@@ -92,6 +92,29 @@ services:
       elasticsearch:
         condition: service_healthy
 
+  mcp:
+    build:
+      context: .
+      dockerfile: docker/node/Dockerfile
+    command: ["node", "_mcp.js"]
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+    stdin_open: true
+    tty: false
+    profiles:
+      - cli
+    networks:
+      - dados
+    depends_on:
+      web:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
