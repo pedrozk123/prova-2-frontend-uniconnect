@@ -1,11 +1,31 @@
 import { z } from 'zod';
 import { User } from '../../Models/index.js';
 
+import {
+    getPagination,
+    paginatedResponse
+} from '../../../utils/pagination.js';
+
 const updateSchema = z.object({
     name: z.string().trim().min(3).max(120)
 });
 
 export default class UserController {
+    static async index(req, res) {
+        const { page, limit, offset } = getPagination(req.query);
+
+        const result = await User.findAndCountAll({
+            attributes: ['id', 'name', 'photo'],
+            limit,
+            offset,
+            order: [['id', 'ASC']]
+        });
+
+        return res.json(
+            paginatedResponse(result, page, limit)
+        );
+    }
+
     static async me(req, res) {
         const user = await User.findByPk(req.userId);
 
