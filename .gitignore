@@ -35,3 +35,9 @@ Thumbs.db
 .vscode/
 .idea/
 .kiro/
+
+# Arquivos estáticos gerados pelo Vite
+public/
+
+# Armazenamento de imagens
+storage/
