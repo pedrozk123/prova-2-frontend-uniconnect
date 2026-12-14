@@ -4,14 +4,21 @@ import cookieParser from 'cookie-parser';
 
 import sequelize from './database/connection.js';
 import './app/Models/index.js';
+
 import apiRoutes from './routes/api.js';
+import MetricsService from './app/Services/MetricsService.js';
 
 const app = express();
+
 const port = Number(process.env.PORT || 3000);
 
 app.use(helmet());
 app.use(express.json());
 app.use(cookieParser());
+
+app.get('/metrics', MetricsService.metrics);
+
+app.use(MetricsService.middleware);
 
 app.get('/api/health', async (req, res) => {
     try {
@@ -55,10 +62,13 @@ async function start() {
         console.log('[DATABASE] Tabelas sincronizadas');
 
         app.listen(port, '0.0.0.0', () => {
-            console.log(`[WEB] API executando na porta ${port}`);
+            console.log(
+                `[WEB] API executando na porta ${port}`
+            );
         });
     } catch (error) {
         console.error('[WEB] Erro na inicializacao:', error);
+
         process.exit(1);
     }
 }

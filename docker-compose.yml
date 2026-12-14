@@ -223,6 +223,8 @@ services:
       - "127.0.0.1:3001:3000"
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboard.json:/var/lib/grafana/dashboards/dashboard.json:ro
     networks:
       - fronteira
       - dados
@@ -232,7 +234,6 @@ services:
 networks:
   fronteira:
     driver: bridge
-
   dados:
     driver: bridge
     internal: true
