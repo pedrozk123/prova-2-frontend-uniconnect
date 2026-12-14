@@ -20,12 +20,36 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 30s
+
+  websocket:
+    build:
+      context: .
+      dockerfile: docker/node/Dockerfile
+    restart: unless-stopped
+    command: ["node", "_websocket.js"]
+    env_file:
+      - .env
+    environment:
+      WEBSOCKET_PORT: 3002
+      POSTGRES_HOST: postgres
+    networks:
+      - fronteira
+      - dados
+    depends_on:
+      web:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
 
   worker:
     build:
@@ -130,6 +154,8 @@ services:
     depends_on:
       web:
         condition: service_healthy
+      websocket:
+        condition: service_started
 
   prometheus:
     image: prom/prometheus:v3.2.1
