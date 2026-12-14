@@ -1,6 +1,30 @@
 name: uniconnect
 
 services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/node/Dockerfile
+    restart: unless-stopped
+    command: ["node", "_web.js"]
+    env_file:
+      - .env
+    environment:
+      PORT: 3000
+      POSTGRES_HOST: postgres
+    networks:
+      - fronteira
+      - dados
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -83,6 +107,9 @@ services:
       - frontend_public:/usr/share/nginx/html:ro
     networks:
       - fronteira
+    depends_on:
+      web:
+        condition: service_healthy
 
   prometheus:
     image: prom/prometheus:v3.2.1
