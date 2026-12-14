@@ -1,16 +1,15 @@
 import express from 'express';
 import helmet from 'helmet';
-import cors from 'cors';
 import cookieParser from 'cookie-parser';
 
 import sequelize from './database/connection.js';
 import './app/Models/index.js';
+import apiRoutes from './routes/api.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
 
 app.use(helmet());
-app.use(cors());
 app.use(express.json());
 app.use(cookieParser());
 
@@ -31,8 +30,22 @@ app.get('/api/health', async (req, res) => {
     }
 });
 
+app.use('/api', apiRoutes);
+
+app.use((error, req, res, next) => {
+    console.error('[API]', error.name);
+
+    return res.status(500).json({
+        message: 'Erro interno do servidor'
+    });
+});
+
 async function start() {
     try {
+        if (!process.env.JWT_SECRET) {
+            throw new Error('JWT_SECRET nao configurado');
+        }
+
         await sequelize.authenticate();
 
         console.log('[DATABASE] PostgreSQL conectado');
