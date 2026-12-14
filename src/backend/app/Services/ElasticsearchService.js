@@ -19,8 +19,17 @@ export default class ElasticsearchService {
     }
 
     static async searchUsers(query) {
+        const exists = await client.indices.exists({
+            index: 'users'
+        });
+
+        if (!exists) {
+            return [];
+        }
+
         const result = await client.search({
             index: 'users',
+            size: 50,
             query: {
                 match: {
                     name: {
@@ -31,6 +40,8 @@ export default class ElasticsearchService {
             }
         });
 
-        return result.hits.hits.map(hit => hit._source);
+        return result.hits.hits.map(
+            hit => hit._source
+        );
     }
 }

@@ -5,6 +5,7 @@ import UserController from '../app/Http/Controllers/UserController.js';
 import AddressController from '../app/Http/Controllers/AddressController.js';
 import CourseController from '../app/Http/Controllers/CourseController.js';
 import EnrollmentController from '../app/Http/Controllers/EnrollmentController.js';
+import SearchController from '../app/Http/Controllers/SearchController.js';
 
 import auth from '../app/Http/Middleware/auth.js';
 
@@ -37,5 +38,8 @@ router.delete('/courses/:id', auth, CourseController.destroy);
 router.get('/users/me/courses', auth, EnrollmentController.index);
 router.post('/users/me/courses', auth, EnrollmentController.store);
 router.delete('/users/me/courses/:courseId', auth, EnrollmentController.destroy);
+
+// Busca
+router.get('/search/users', auth, SearchController.users);
 
 export default router;

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { User } from '../../Models/index.js';
 
+import RabbitMQService from '../../Services/RabbitMQService.js';
+
 import {
     getPagination,
     paginatedResponse
@@ -12,7 +14,8 @@ const updateSchema = z.object({
 
 export default class UserController {
     static async index(req, res) {
-        const { page, limit, offset } = getPagination(req.query);
+        const { page, limit, offset } =
+            getPagination(req.query);
 
         const result = await User.findAndCountAll({
             attributes: ['id', 'name', 'photo'],
@@ -56,6 +59,22 @@ export default class UserController {
         }
 
         await user.update(result.data);
+
+        try {
+            await RabbitMQService.publish(
+                'IndexUserJob',
+                {
+                    id: user.id,
+                    name: user.name,
+                    photo: user.photo
+                }
+            );
+        } catch (error) {
+            console.error(
+                '[USER] Falha ao publicar Job:',
+                error.message
+            );
+        }
 
         return res.json(user);
     }
