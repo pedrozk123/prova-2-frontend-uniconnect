@@ -1,39 +1,107 @@
-import { useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import {
+  Users,
+  BookOpen,
+  ClipboardList,
+  MessageCircle,
+  Search,
+  User,
+  MapPin,
+  ArrowRight,
+} from 'lucide-react'
+
 import { useAuth } from '../hooks/useAuth'
 
-export default function Home() {
-  const { user, logout } = useAuth()
-  const [error, setError] = useState('')
+const shortcuts = [
+  {
+    title: 'Usuários',
+    description: 'Conheça os membros da comunidade.',
+    to: '/users',
+    icon: Users,
+  },
+  {
+    title: 'Cursos',
+    description: 'Explore os cursos disponíveis.',
+    to: '/courses',
+    icon: BookOpen,
+  },
+  {
+    title: 'Matrículas',
+    description: 'Gerencie seus cursos matriculados.',
+    to: '/enrollments',
+    icon: ClipboardList,
+  },
+  {
+    title: 'Chat',
+    description: 'Converse com outros usuários em tempo real.',
+    to: '/chat',
+    icon: MessageCircle,
+  },
+  {
+    title: 'Buscar',
+    description: 'Encontre membros da comunidade.',
+    to: '/search',
+    icon: Search,
+  },
+  {
+    title: 'Meu perfil',
+    description: 'Gerencie suas informações pessoais.',
+    to: '/profile',
+    icon: User,
+  },
+  {
+    title: 'Endereços',
+    description: 'Cadastre e gerencie seus endereços.',
+    to: '/addresses',
+    icon: MapPin,
+  },
+]
 
-  async function handleLogout() {
-    try {
-      await logout()
-    } catch {
-      setError('Não foi possível encerrar a sessão.')
-    }
-  }
+export default function Home() {
+  const { user } = useAuth()
+
+  const firstName = user?.name.split(' ')[0]
 
   return (
-    <main className="auth-page">
-      <section className="auth-card">
-        <h1>UniConnect</h1>
+    <div className="dashboard">
+      <section className="welcome-banner">
+        <span>SEJA BEM-VINDO</span>
 
-        <h2>Olá, {user?.name}!</h2>
+        <h1>Olá, {firstName}!</h1>
 
-        <p>E-mail: {user?.email}</p>
-
-        <p>Você está autenticado com sucesso.</p>
-
-        {error && (
-          <div className="error-message" role="alert">
-            {error}
-          </div>
-        )}
-
-        <button onClick={handleLogout}>
-          Sair
-        </button>
+        <p>
+          Conecte-se, aprenda e compartilhe conhecimento
+          com sua comunidade acadêmica.
+        </p>
       </section>
-    </main>
+
+      <section>
+        <h2 className="section-title">Acesso rápido</h2>
+
+        <div className="shortcut-grid">
+          {shortcuts.map(({ title, description, to, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="shortcut-card"
+            >
+              <div className="shortcut-icon">
+                <Icon size={24} />
+              </div>
+
+              <h3>{title}</h3>
+
+              <p>{description}</p>
+
+              <div className="shortcut-link">
+                Acessar
+                <ArrowRight size={16} />
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
   )
 }
