@@ -1,50 +1,40 @@
-import { useEffect, useState } from 'react'
-import api from './api/client'
-import type { HealthResponse } from './models/api'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from 'react-router-dom'
+
+import { AuthProvider } from './contexts/AuthContext'
+
+import ProtectedRoute from './components/ProtectedRoute'
+
+import Login from './views/Login'
+import Register from './views/Register'
+import Home from './views/Home'
+
+import './App.css'
 
 function App() {
-  const [health, setHealth] = useState<HealthResponse | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    api
-      .get<HealthResponse>('/health')
-      .then((response) => {
-        setHealth(response.data)
-      })
-      .catch(() => {
-        setError('Nao foi possivel conectar ao backend.')
-      })
-      .finally(() => {
-        setLoading(false)
-      })
-  }, [])
-
   return (
-    <main style={{ padding: '40px' }}>
-      <h1>UniConnect</h1>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<Login />} />
 
-      <p>Plataforma de comunidade academica</p>
+          <Route path="/register" element={<Register />} />
 
-      {loading && <p>Verificando conexao...</p>}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<Home />} />
+          </Route>
 
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-
-      {health && (
-        <section>
-          <h2>Status da aplicacao</h2>
-
-          <p>Aplicacao: {health.application}</p>
-          <p>API: {health.status}</p>
-          <p>Banco de dados: {health.database}</p>
-
-          <p style={{ color: 'green' }}>
-            Frontend conectado ao backend com sucesso!
-          </p>
-        </section>
-      )}
-    </main>
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   )
 }
 
