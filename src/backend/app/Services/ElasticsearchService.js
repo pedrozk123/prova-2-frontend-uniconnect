@@ -1,0 +1,36 @@
+import { Client } from '@elastic/elasticsearch';
+
+const client = new Client({
+    node: 'http://elasticsearch:9200'
+});
+
+export default class ElasticsearchService {
+    static async indexUser(user) {
+        return client.index({
+            index: 'users',
+            id: String(user.id),
+            document: {
+                id: user.id,
+                name: user.name,
+                photo: user.photo || null
+            },
+            refresh: 'wait_for'
+        });
+    }
+
+    static async searchUsers(query) {
+        const result = await client.search({
+            index: 'users',
+            query: {
+                match: {
+                    name: {
+                        query,
+                        fuzziness: 'AUTO'
+                    }
+                }
+            }
+        });
+
+        return result.hits.hits.map(hit => hit._source);
+    }
+}

@@ -1,6 +1,8 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+
 import { User } from '../Models/index.js';
+import RabbitMQService from './RabbitMQService.js';
 
 export default class AuthService {
     static async register({ name, email, password }) {
@@ -12,11 +14,36 @@ export default class AuthService {
             passwordHash
         });
 
-        return {
+        const publicUser = {
             id: user.id,
             name: user.name,
             email: user.email
         };
+
+        const jobData = {
+            id: user.id,
+            name: user.name,
+            photo: user.photo
+        };
+
+        try {
+            await RabbitMQService.publish(
+                'WelcomeUserJob',
+                jobData
+            );
+
+            await RabbitMQService.publish(
+                'IndexUserJob',
+                jobData
+            );
+        } catch (error) {
+            console.error(
+                '[AUTH] Falha ao publicar Jobs:',
+                error.message
+            );
+        }
+
+        return publicUser;
     }
 
     static async login(email, password) {
