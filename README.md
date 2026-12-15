@@ -905,6 +905,51 @@ foram observados:
   e exclusão de cursos.
 - Invalidação da busca após indexação.
 
+### 20.12. Validação de instalação limpa
+
+O repositório foi clonado em uma pasta independente,
+utilizando um projeto Docker Compose separado:
+
+`uniconnect-teste-final`
+
+Foram utilizados novos volumes, sem reaproveitar
+os dados do ambiente original de desenvolvimento.
+
+Comandos executados:
+
+```bash
+docker compose up -d --build
+docker compose ps -a
+docker compose logs --tail=50 web
+docker compose build command
+docker compose run --rm command node _command.js seed
+docker compose exec -T mcp node utils/testMcp.js
+```
+
+Resultados:
+
+- 13 containers criados.
+- Frontend finalizado com Exited (0).
+- Serviços principais em execução.
+- Duas migrations executadas automaticamente.
+- Seed executado sem erros.
+- Três ferramentas MCP executadas com sucesso.
+- Argumento MCP inválido rejeitado.
+
+Contagens após o seed:
+
+| Entidade | Esperado | Obtido |
+|---|---:|---:|
+| users | 12 | 12 |
+| addresses | 12 | 12 |
+| courses | 5 | 5 |
+| enrollments | 24 | 24 |
+| messages | 12 | 12 |
+| Total | 65 | 65 |
+
+A instalação independente foi validada com sucesso,
+sem depender dos dados do ambiente original.
+
 ## 21. Segurança
 
 As medidas implementadas incluem:
