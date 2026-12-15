@@ -5,10 +5,31 @@ services:
     build:
       context: .
       dockerfile: docker/frontend/Dockerfile
+      target: production
     volumes:
       - frontend_public:/public
     network_mode: none
     restart: "no"
+
+  frontend-dev:
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+      target: development
+    profiles:
+      - dev
+    environment:
+      VITE_PROXY_TARGET: http://nginx:80
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./src/frontend/resources:/app/resources
+      - ./src/frontend/vite.config.ts:/app/vite.config.ts:ro
+    networks:
+      - fronteira
+    depends_on:
+      nginx:
+        condition: service_started
 
   web:
     build:

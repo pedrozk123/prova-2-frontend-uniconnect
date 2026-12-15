@@ -29,18 +29,39 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/login.html" element={<Login />} />
+
           <Route path="/register" element={<Register />} />
+          <Route path="/register.html" element={<Register />} />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route index element={<Home />} />
+              <Route path="index.html" element={<Home />} />
+
               <Route path="users" element={<Users />} />
+              <Route path="users.html" element={<Users />} />
+
               <Route path="profile" element={<Profile />} />
+              <Route path="profile.html" element={<Profile />} />
+
+              <Route path="photo" element={<Profile />} />
+              <Route path="photo.html" element={<Profile />} />
+
               <Route path="addresses" element={<Addresses />} />
+              <Route path="addresses.html" element={<Addresses />} />
+
               <Route path="courses" element={<Courses />} />
+              <Route path="courses.html" element={<Courses />} />
+
               <Route path="enrollments" element={<Enrollments />} />
+              <Route path="enrollments.html" element={<Enrollments />} />
+
               <Route path="search" element={<Search />} />
+              <Route path="search.html" element={<Search />} />
+
               <Route path="chat" element={<Chat />} />
+              <Route path="chat.html" element={<Chat />} />
             </Route>
           </Route>
 

@@ -73,6 +73,7 @@ export default function Layout() {
             <NavLink
               key={to}
               to={to}
+              reloadDocument
               end={to === '/'}
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>

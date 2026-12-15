@@ -1,4 +1,5 @@
 ﻿import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 
 import {
   Search as SearchIcon,
@@ -24,20 +25,19 @@ import type { ApiError } from '../models/api'
 
 export default function Search() {
   const [query, setQuery] = useState('')
-  const [page, setPage] = useState(1)
-  const [version, setVersion] = useState(0)
 
   const debouncedQuery = useDebounce(
     query.trim(),
-    500,
+    300,
   )
+
+  const [page, setPage] = useState(1)
+  const [version, setVersion] = useState(0)
 
   const [result, setResult] =
     useState<SearchResponse<User> | null>(null)
 
-  const [searchedQuery, setSearchedQuery] =
-    useState('')
-
+  const [searchedQuery, setSearchedQuery] = useState('')
   const [duration, setDuration] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -46,14 +46,14 @@ export default function Search() {
     query.trim() !== debouncedQuery
 
   useEffect(() => {
+    let active = true
+
     if (
-      debouncedQuery.length < 2 ||
-      waitingForDebounce
+      waitingForDebounce ||
+      debouncedQuery.length < 2
     ) {
       return
     }
-
-    const controller = new AbortController()
 
     async function executeSearch() {
       setLoading(true)
@@ -67,10 +67,9 @@ export default function Search() {
           debouncedQuery,
           page,
           10,
-          controller.signal,
         )
 
-        if (controller.signal.aborted) return
+        if (!active) return
 
         setDuration(
           Math.round(performance.now() - start),
@@ -79,7 +78,7 @@ export default function Search() {
         setResult(response)
         setSearchedQuery(debouncedQuery)
       } catch (error) {
-        if (controller.signal.aborted) return
+        if (!active) return
 
         if (isAxiosError<ApiError>(error)) {
           setError(
@@ -90,7 +89,7 @@ export default function Search() {
           setError('Erro inesperado.')
         }
       } finally {
-        if (!controller.signal.aborted) {
+        if (active) {
           setLoading(false)
         }
       }
@@ -99,16 +98,16 @@ export default function Search() {
     void executeSearch()
 
     return () => {
-      controller.abort()
+      active = false
     }
   }, [
     debouncedQuery,
+    waitingForDebounce,
     page,
     version,
-    waitingForDebounce,
   ])
 
-  function updateQuery(value: string) {
+  function handleQueryChange(value: string) {
     setQuery(value)
     setPage(1)
     setResult(null)
@@ -118,13 +117,32 @@ export default function Search() {
     setLoading(false)
   }
 
-  function clearSearch() {
-    updateQuery('')
+  function handleSearch(
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault()
+
+    if (query.trim().length < 2) {
+      setError('Digite pelo menos dois caracteres.')
+      return
+    }
+
+    if (waitingForDebounce) return
+
+    setPage(1)
+    setVersion((previous) => previous + 1)
   }
 
-  const searching =
-    query.trim().length >= 2 &&
-    (loading || waitingForDebounce)
+  function clearSearch() {
+    handleQueryChange('')
+  }
+
+  const isSearching =
+    loading ||
+    (
+      waitingForDebounce &&
+      query.trim().length >= 2
+    )
 
   return (
     <section className="page-card">
@@ -141,17 +159,7 @@ export default function Search() {
 
       <form
         className="search-form"
-        onSubmit={(event) => {
-          event.preventDefault()
-
-          if (
-            query.trim().length >= 2 &&
-            !waitingForDebounce
-          ) {
-            setPage(1)
-            setVersion((previous) => previous + 1)
-          }
-        }}
+        onSubmit={handleSearch}
       >
         <div className="search-input-wrapper">
           <SearchIcon size={20} />
@@ -161,10 +169,11 @@ export default function Search() {
             placeholder="Digite o nome de um usuário..."
             value={query}
             onChange={(event) =>
-              updateQuery(event.target.value)
+              handleQueryChange(event.target.value)
             }
+            minLength={2}
             maxLength={120}
-            autoComplete="off"
+            required
           />
 
           {query && (
@@ -183,39 +192,35 @@ export default function Search() {
           type="submit"
           className="primary-button"
           disabled={
-            searching ||
+            isSearching ||
             query.trim().length < 2
           }
         >
           <SearchIcon size={18} />
 
-          {searching ? 'Buscando...' : 'Buscar'}
+          {isSearching ? 'Buscando...' : 'Buscar'}
         </button>
       </form>
 
-      {error && !waitingForDebounce && (
+      {error && (
         <div className="error-message" role="alert">
           {error}
         </div>
       )}
 
-      {searching && (
-        <p role="status">
-          {waitingForDebounce
-            ? 'Aguardando digitação...'
-            : 'Realizando busca...'}
-        </p>
+      {isSearching && (
+        <p>Buscando usuários...</p>
       )}
 
-      {result && !searching && (
+      {result && !isSearching && (
         <>
           <div className="search-metrics">
             <div className="search-metric">
               <Users size={22} />
 
               <div>
-                <span>Resultados</span>
                 <strong>{result.total}</strong>
+                <span>Resultados</span>
               </div>
             </div>
 
@@ -227,17 +232,8 @@ export default function Search() {
               )}
 
               <div>
-                <span>Cache Redis</span>
-
-                <strong
-                  className={
-                    result.cache === 'HIT'
-                      ? 'cache-hit'
-                      : 'cache-miss'
-                  }
-                >
-                  {result.cache}
-                </strong>
+                <strong>{result.cache}</strong>
+                <span>Cache</span>
               </div>
             </div>
 
@@ -245,31 +241,39 @@ export default function Search() {
               <Clock size={22} />
 
               <div>
-                <span>Tempo de resposta</span>
                 <strong>{duration} ms</strong>
+                <span>Tempo de resposta</span>
               </div>
             </div>
           </div>
 
           <div
-            className={
+            className={`cache-information ${
               result.cache === 'HIT'
-                ? 'cache-information hit-information'
-                : 'cache-information miss-information'
-            }
+                ? 'cache-hit'
+                : 'cache-miss'
+            }`}
           >
-            {result.cache === 'HIT'
-              ? 'CACHE HIT: resultado recuperado diretamente do Redis.'
-              : 'CACHE MISS: busca realizada no Elasticsearch e armazenada no Redis.'}
+            {result.cache === 'HIT' ? (
+              <>
+                <Zap size={18} />
+                Resultado recuperado do cache Redis.
+              </>
+            ) : (
+              <>
+                <Database size={18} />
+                Resultado consultado no Elasticsearch.
+              </>
+            )}
           </div>
 
-          <h2 className="section-title">
+          <h2>
             Resultados para "{searchedQuery}"
           </h2>
 
           {result.data.length === 0 ? (
             <div className="empty-state">
-              <SearchIcon size={40} />
+              <Users size={40} />
 
               <h3>Nenhum usuário encontrado</h3>
 
@@ -300,20 +304,20 @@ export default function Search() {
           <Pagination
             pagination={result}
             onPageChange={setPage}
-            loading={searching}
+            loading={isSearching}
           />
         </>
       )}
 
-      {!result && !searching && !error && (
+      {!result && !isSearching && !error && (
         <div className="empty-state">
           <SearchIcon size={48} />
 
           <h3>Encontre outros usuários</h3>
 
           <p>
-            Digite pelo menos dois caracteres.
-            A busca será realizada automaticamente.
+            Pesquise pelo nome de um membro
+            da comunidade acadêmica.
           </p>
         </div>
       )}
