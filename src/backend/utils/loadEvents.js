@@ -14,7 +14,6 @@ async function scan(directory) {
             );
 
             events.push(...children);
-
             continue;
         }
 
@@ -26,18 +25,43 @@ async function scan(directory) {
             new URL(entry.name, directory).href
         );
 
-        events.push(module.default);
+        const event = module.default;
 
-        console.log(
-            `[LOADER] Event carregado: ${module.default.event}`
-        );
+        if (
+            typeof event?.event !== 'string' ||
+            typeof event?.handle !== 'function'
+        ) {
+            throw new Error(
+                `Event invalido: ${entry.name}`
+            );
+        }
+
+        events.push(event);
     }
 
     return events;
 }
 
 export default async function loadEvents() {
-    return scan(
+    const events = await scan(
         new URL('../app/Events/', import.meta.url)
     );
+
+    const names = new Set();
+
+    for (const event of events) {
+        if (names.has(event.event)) {
+            throw new Error(
+                `Event duplicado: ${event.event}`
+            );
+        }
+
+        names.add(event.event);
+
+        console.log(
+            `[LOADER] Event carregado: ${event.event}`
+        );
+    }
+
+    return events;
 }

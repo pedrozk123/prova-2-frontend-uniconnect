@@ -68,7 +68,7 @@ export default class AuthController {
             });
         }
 
-        res.cookie('token', session.token, {
+        res.cookie('auth_token', session.token, {
             ...cookieOptions,
             maxAge: 24 * 60 * 60 * 1000
         });
@@ -77,7 +77,7 @@ export default class AuthController {
     }
 
     static logout(req, res) {
-        res.clearCookie('token', cookieOptions);
+        res.clearCookie('auth_token', cookieOptions);
 
         return res.status(200).json({
             message: 'Logout realizado'

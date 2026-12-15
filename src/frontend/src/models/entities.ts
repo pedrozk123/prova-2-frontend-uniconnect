@@ -22,8 +22,10 @@ export interface Course {
 }
 
 export interface Message {
-  id: number
+  id?: number
+  messageKey: string
   userId: number
+  courseId: number
   content: string
   createdAt: string
   user: User

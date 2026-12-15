@@ -4,7 +4,10 @@ import jwt from 'jsonwebtoken';
 
 import sequelize from './database/connection.js';
 import { User } from './app/Models/index.js';
+
 import loadEvents from './utils/loadEvents.js';
+import ChatService from './app/Services/ChatService.js';
+import RabbitMQService from './app/Services/RabbitMQService.js';
 
 const port = Number(
     process.env.WEBSOCKET_PORT || 3002
@@ -24,7 +27,9 @@ io.use(async (socket, next) => {
         const tokenCookie = cookies
             .split(';')
             .map(cookie => cookie.trim())
-            .find(cookie => cookie.startsWith('token='));
+            .find(cookie =>
+                cookie.startsWith('auth_token=')
+            );
 
         if (!tokenCookie) {
             return next(
@@ -33,7 +38,7 @@ io.use(async (socket, next) => {
         }
 
         const token = decodeURIComponent(
-            tokenCookie.slice(6)
+            tokenCookie.slice('auth_token='.length)
         );
 
         const payload = jwt.verify(
@@ -55,6 +60,14 @@ io.use(async (socket, next) => {
         socket.userId = user.id;
         socket.userName = user.name;
 
+        socket.data.user = {
+            id: user.id,
+            name: user.name,
+            photo: user.photo
+        };
+
+        socket.data.courseId = null;
+
         return next();
     } catch {
         return next(
@@ -69,20 +82,81 @@ async function start() {
 
         const events = await loadEvents();
 
+        await RabbitMQService.consumeChat(
+            async payload => {
+                const { event, courseId, data } = payload;
+
+                if (
+                    !Number.isInteger(courseId) ||
+                    courseId <= 0
+                ) {
+                    return;
+                }
+
+                if (![
+                    'chat:message',
+                    'chat:typing'
+                ].includes(event)) {
+                    return;
+                }
+
+                const sockets = await io
+                    .in(ChatService.room(courseId))
+                    .fetchSockets();
+
+                for (const socket of sockets) {
+                    const enrolled =
+                        await ChatService.isEnrolled(
+                            socket.data.user.id,
+                            courseId
+                        );
+
+                    if (!enrolled) {
+                        await socket.leave(
+                            ChatService.room(courseId)
+                        );
+
+                        socket.data.courseId = null;
+
+                        socket.emit('chat:error', {
+                            message: 'Matricula necessaria'
+                        });
+
+                        continue;
+                    }
+
+                    if (
+                        event === 'chat:typing' &&
+                        socket.data.user.id === data.userId
+                    ) {
+                        continue;
+                    }
+
+                    socket.emit(event, data);
+                }
+            }
+        );
+
         io.on('connection', socket => {
             console.log(
                 `[WEBSOCKET] Usuario conectado: ${socket.userId}`
             );
 
+            let pending = Promise.resolve();
+
             for (const event of events) {
-                socket.on(event.event, async data => {
-                    try {
+                socket.on(event.event, data => {
+                    pending = pending.then(async () => {
+                        if (!socket.connected) {
+                            return;
+                        }
+
                         await event.handle(
                             io,
                             socket,
                             data
                         );
-                    } catch (error) {
+                    }).catch(error => {
                         console.error(
                             '[WEBSOCKET]',
                             error.message
@@ -91,14 +165,34 @@ async function start() {
                         socket.emit('chat:error', {
                             message: 'Erro ao processar evento'
                         });
-                    }
+                    });
                 });
             }
 
-            socket.on('disconnect', () => {
-                console.log(
-                    `[WEBSOCKET] Usuario desconectado: ${socket.userId}`
-                );
+            socket.on('disconnect', async () => {
+                try {
+                    const courseId = socket.data.courseId;
+
+                    if (courseId) {
+                        io.to(ChatService.room(courseId))
+                            .emit('chat:online', {
+                                courseId,
+                                users: await ChatService.onlineUsers(
+                                    io,
+                                    courseId
+                                )
+                            });
+                    }
+
+                    console.log(
+                        `[WEBSOCKET] Usuario desconectado: ${socket.userId}`
+                    );
+                } catch (error) {
+                    console.error(
+                        '[WEBSOCKET]',
+                        error.message
+                    );
+                }
             });
         });
 
@@ -109,7 +203,8 @@ async function start() {
         });
     } catch (error) {
         console.error(
-            '[WEBSOCKET]', error.message
+            '[WEBSOCKET]',
+            error.message
         );
 
         process.exit(1);

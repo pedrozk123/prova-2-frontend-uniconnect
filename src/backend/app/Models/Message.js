@@ -11,6 +11,15 @@ const Message = sequelize.define('Message', {
         type: DataTypes.INTEGER,
         allowNull: false
     },
+    courseId: {
+        type: DataTypes.INTEGER,
+        allowNull: true
+    },
+    messageKey: {
+        type: DataTypes.UUID,
+        allowNull: true,
+        unique: true
+    },
     content: {
         type: DataTypes.TEXT,
         allowNull: false

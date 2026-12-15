@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { createChatSocket } from '../api/socket'
 import type { TypingUser } from '../api/socket'
-import type { Message } from '../models/entities'
+import type { Message, User } from '../models/entities'
 
 type ConnectionStatus =
   | 'connecting'
@@ -13,18 +13,22 @@ function mergeMessages(
   current: Message[],
   incoming: Message[],
 ): Message[] {
-  const messages = new Map<number, Message>()
+  const messages = new Map<string, Message>()
 
   for (const message of [...current, ...incoming]) {
-    messages.set(message.id, message)
+    messages.set(message.messageKey, message)
   }
 
   return Array.from(messages.values())
-    .sort((a, b) => a.id - b.id)
+    .sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() -
+        new Date(b.createdAt).getTime(),
+    )
     .slice(-50)
 }
 
-export function useChat() {
+export function useChat(courseId: number) {
   const socketRef = useRef<
     ReturnType<typeof createChatSocket> | null
   >(null)
@@ -33,11 +37,11 @@ export function useChat() {
     ReturnType<typeof setTimeout> | null
   >(null)
 
-  const remoteTimers = useRef(
-    new Map<number, ReturnType<typeof setTimeout>>(),
-  )
+  const [messages, setMessages] =
+    useState<Message[]>([])
 
-  const [messages, setMessages] = useState<Message[]>([])
+  const [onlineUsers, setOnlineUsers] =
+    useState<User[]>([])
 
   const [typingUsers, setTypingUsers] =
     useState<TypingUser[]>([])
@@ -50,24 +54,39 @@ export function useChat() {
 
   const [error, setError] = useState('')
 
+  const [joined, setJoined] = useState(false)
+
   useEffect(() => {
     const socket = createChatSocket()
 
     socketRef.current = socket
 
-    const timers = remoteTimers.current
+    const timers = new Map<
+      number,
+      ReturnType<typeof setTimeout>
+    >()
 
     socket.on('connect', () => {
-      setStatus('connected')
+      setStatus('connecting')
+      setJoined(false)
       setError('')
       setLoadingHistory(true)
 
-      socket.emit('chat:history')
+      socket.emit('chat:join', { courseId })
+    })
+
+    socket.on('chat:joined', (data) => {
+      if (data.courseId !== courseId) return
+
+      setJoined(true)
+      setStatus('connected')
     })
 
     socket.on('disconnect', () => {
       setStatus('disconnected')
+      setJoined(false)
       setLoadingHistory(false)
+      setOnlineUsers([])
       setTypingUsers([])
 
       timers.forEach((timer) => clearTimeout(timer))
@@ -76,6 +95,7 @@ export function useChat() {
 
     socket.on('connect_error', (error) => {
       setStatus('disconnected')
+      setJoined(false)
       setLoadingHistory(false)
       setError(error.message)
     })
@@ -84,15 +104,19 @@ export function useChat() {
       setStatus('connecting')
     })
 
-    socket.on('chat:history', (history) => {
+    socket.on('chat:history', (data) => {
+      if (data.courseId !== courseId) return
+
       setMessages((previous) =>
-        mergeMessages(previous, history),
+        mergeMessages(previous, data.messages),
       )
 
       setLoadingHistory(false)
     })
 
     socket.on('chat:message', (message) => {
+      if (message.courseId !== courseId) return
+
       setMessages((previous) =>
         mergeMessages(previous, [message]),
       )
@@ -104,7 +128,15 @@ export function useChat() {
       )
     })
 
+    socket.on('chat:online', (data) => {
+      if (data.courseId !== courseId) return
+
+      setOnlineUsers(data.users)
+    })
+
     socket.on('chat:typing', (user) => {
+      if (user.courseId !== courseId) return
+
       const existingTimer = timers.get(user.userId)
 
       if (existingTimer) {
@@ -140,6 +172,14 @@ export function useChat() {
     socket.on('chat:error', (error) => {
       setError(error.message)
       setLoadingHistory(false)
+
+      if (
+        error.message === 'Matricula necessaria' ||
+        error.message ===
+          'Voce nao esta matriculado neste curso'
+      ) {
+        socket.disconnect()
+      }
     })
 
     socket.connect()
@@ -147,16 +187,11 @@ export function useChat() {
     return () => {
       if (typingTimer.current) {
         clearTimeout(typingTimer.current)
+        typingTimer.current = null
       }
 
       timers.forEach((timer) => clearTimeout(timer))
       timers.clear()
-
-      if (socket.connected) {
-        socket.emit('chat:typing', {
-          isTyping: false,
-        })
-      }
 
       socket.removeAllListeners()
       socket.io.removeAllListeners()
@@ -164,7 +199,7 @@ export function useChat() {
 
       socketRef.current = null
     }
-  }, [])
+  }, [courseId])
 
   function stopTyping() {
     if (typingTimer.current) {
@@ -172,7 +207,7 @@ export function useChat() {
       typingTimer.current = null
     }
 
-    if (socketRef.current?.connected) {
+    if (socketRef.current?.connected && joined) {
       socketRef.current.emit('chat:typing', {
         isTyping: false,
       })
@@ -182,7 +217,7 @@ export function useChat() {
   function notifyTyping() {
     const socket = socketRef.current
 
-    if (!socket?.connected) return
+    if (!socket?.connected || !joined) return
 
     socket.emit('chat:typing', {
       isTyping: true,
@@ -201,8 +236,8 @@ export function useChat() {
     const socket = socketRef.current
     const text = content.trim()
 
-    if (!socket?.connected) {
-      setError('Você não está conectado ao chat.')
+    if (!socket?.connected || !joined) {
+      setError('Você não está conectado ao curso.')
       return false
     }
 
@@ -213,7 +248,7 @@ export function useChat() {
 
     setError('')
 
-    socket.emit('chat:send', {
+    socket.emit('chat:message', {
       content: text,
     })
 
@@ -225,11 +260,19 @@ export function useChat() {
   function reconnect() {
     setStatus('connecting')
     setError('')
-    socketRef.current?.connect()
+
+    const socket = socketRef.current
+
+    if (socket?.connected) {
+      socket.emit('chat:join', { courseId })
+    } else {
+      socket?.connect()
+    }
   }
 
   return {
     messages,
+    onlineUsers,
     typingUsers,
     status,
     loadingHistory,

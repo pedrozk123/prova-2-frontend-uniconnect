@@ -8,6 +8,8 @@ import './app/Models/index.js';
 import apiRoutes from './routes/api.js';
 import MetricsService from './app/Services/MetricsService.js';
 
+import { up as migrateMessages } from './database/migrations/002-add-message-course.js';
+
 const app = express();
 
 const port = Number(process.env.PORT || 3000);
@@ -70,6 +72,10 @@ async function start() {
         await sequelize.sync();
 
         console.log('[DATABASE] Tabelas sincronizadas');
+
+        await migrateMessages(sequelize);
+
+        console.log('[DATABASE] Migration executada');
 
         app.listen(port, '0.0.0.0', () => {
             console.log(

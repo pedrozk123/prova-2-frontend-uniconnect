@@ -31,7 +31,7 @@ Course.belongsToMany(User, {
     as: 'students'
 });
 
-// Relacionamento 1:N
+// Usuario e mensagens: 1:N
 User.hasMany(Message, {
     foreignKey: 'userId',
     as: 'messages',
@@ -41,6 +41,18 @@ User.hasMany(Message, {
 Message.belongsTo(User, {
     foreignKey: 'userId',
     as: 'user'
+});
+
+// Curso e mensagens: 1:N
+Course.hasMany(Message, {
+    foreignKey: 'courseId',
+    as: 'messages',
+    onDelete: 'CASCADE'
+});
+
+Message.belongsTo(Course, {
+    foreignKey: 'courseId',
+    as: 'course'
 });
 
 export {
