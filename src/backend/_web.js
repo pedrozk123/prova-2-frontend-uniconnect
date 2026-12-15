@@ -20,6 +20,16 @@ app.get('/metrics', MetricsService.metrics);
 
 app.use(MetricsService.middleware);
 
+app.use(
+    '/api/uploads',
+    express.static('/app/uploads', {
+        index: false,
+        dotfiles: 'deny',
+        maxAge: '1d',
+        immutable: true
+    })
+);
+
 app.get('/api/health', async (req, res) => {
     try {
         await sequelize.authenticate();

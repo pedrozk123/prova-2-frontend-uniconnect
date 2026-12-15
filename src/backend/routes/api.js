@@ -6,8 +6,10 @@ import AddressController from '../app/Http/Controllers/AddressController.js';
 import CourseController from '../app/Http/Controllers/CourseController.js';
 import EnrollmentController from '../app/Http/Controllers/EnrollmentController.js';
 import SearchController from '../app/Http/Controllers/SearchController.js';
+import PhotoController from '../app/Http/Controllers/PhotoController.js';
 
 import auth from '../app/Http/Middleware/auth.js';
+import uploadPhoto from '../app/Http/Middleware/uploadPhoto.js';
 
 const router = Router();
 
@@ -20,6 +22,13 @@ router.post('/auth/logout', AuthController.logout);
 router.get('/users', auth, UserController.index);
 router.get('/users/me', auth, UserController.me);
 router.patch('/users/me', auth, UserController.update);
+
+router.post(
+    '/users/me/photo',
+    auth,
+    uploadPhoto,
+    PhotoController.store
+);
 
 // Enderecos
 router.get('/users/me/addresses', auth, AddressController.index);
