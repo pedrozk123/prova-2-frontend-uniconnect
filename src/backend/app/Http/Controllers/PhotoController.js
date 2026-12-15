@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { User } from '../../Models/index.js';
 import RabbitMQService from '../../Services/RabbitMQService.js';
+import ListCacheService from '../../Services/ListCacheService.js';
 
 const uploadDirectory = '/app/uploads';
 
@@ -110,6 +111,16 @@ export default class PhotoController {
             throw error;
         }
 
+        // Invalidar cache da listagem de usuarios
+        await ListCacheService.invalidate('users')
+            .catch(error => {
+                console.error(
+                    '[CACHE] Falha na invalidacao:',
+                    error.message
+                );
+            });
+
+        // Sincronizar foto com o Elasticsearch
         try {
             await RabbitMQService.publish(
                 'SyncElasticJob',

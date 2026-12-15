@@ -11,6 +11,13 @@ export default class SearchUsersTool {
     };
 
     static async handle({ query }) {
-        return ElasticsearchService.searchUsers(query);
+        const result =
+            await ElasticsearchService.searchUsers(
+                query,
+                1,
+                50
+            );
+
+        return result.rows;
     }
 }

@@ -15,7 +15,12 @@ export default function Pagination({
   onPageChange,
   loading = false,
 }: PaginationProps) {
-  const { page, totalPages, total } = pagination
+  const { page, limit, total, next } = pagination
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(total / limit),
+  )
 
   return (
     <div className="pagination">
@@ -31,12 +36,16 @@ export default function Pagination({
         </button>
 
         <span>
-          Página {page} de {Math.max(totalPages, 1)}
+          Página {page} de {totalPages}
         </span>
 
         <button
-          disabled={page >= totalPages || loading}
-          onClick={() => onPageChange(page + 1)}
+          disabled={next === null || loading}
+          onClick={() => {
+            if (next !== null) {
+              onPageChange(next)
+            }
+          }}
           aria-label="Próxima página"
         >
           <ChevronRight size={18} />

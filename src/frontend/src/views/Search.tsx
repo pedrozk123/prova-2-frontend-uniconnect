@@ -16,6 +16,7 @@ import { searchService } from '../api/search'
 import type { SearchResponse } from '../api/search'
 
 import Avatar from '../components/Avatar'
+import Pagination from '../components/Pagination'
 
 import type { User } from '../models/entities'
 import type { ApiError } from '../models/api'
@@ -31,13 +32,10 @@ export default function Search() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  async function handleSearch(
-    event: FormEvent<HTMLFormElement>,
+  async function executeSearch(
+    term: string,
+    page = 1,
   ) {
-    event.preventDefault()
-
-    const term = query.trim()
-
     if (term.length < 2) {
       setError('Digite pelo menos dois caracteres.')
       return
@@ -50,7 +48,11 @@ export default function Search() {
     const start = performance.now()
 
     try {
-      const response = await searchService.users(term)
+      const response = await searchService.users(
+        term,
+        page,
+        10,
+      )
 
       setDuration(
         Math.round(performance.now() - start),
@@ -70,6 +72,14 @@ export default function Search() {
     } finally {
       setLoading(false)
     }
+  }
+
+  async function handleSearch(
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault()
+
+    await executeSearch(query.trim(), 1)
   }
 
   function clearSearch() {
@@ -155,7 +165,7 @@ export default function Search() {
 
               <div>
                 <span>Resultados</span>
-                <strong>{result.data.length}</strong>
+                <strong>{result.total}</strong>
               </div>
             </div>
 
@@ -236,6 +246,14 @@ export default function Search() {
               ))}
             </div>
           )}
+
+          <Pagination
+            pagination={result}
+            onPageChange={(page) => {
+              void executeSearch(searchedQuery, page)
+            }}
+            loading={loading}
+          />
         </>
       )}
 

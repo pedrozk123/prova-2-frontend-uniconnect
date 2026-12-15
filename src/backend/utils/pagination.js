@@ -15,13 +15,15 @@ export function getPagination(query) {
 }
 
 export function paginatedResponse(result, page, limit) {
+    const total = result.count;
+
     return {
-        data: result.rows,
-        pagination: {
-            page,
-            limit,
-            total: result.count,
-            totalPages: Math.ceil(result.count / limit)
-        }
+        page,
+        limit,
+        total,
+        next: page * limit < total
+            ? page + 1
+            : null,
+        data: result.rows
     };
 }

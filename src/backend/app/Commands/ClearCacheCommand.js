@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
+
 import RedisService from '../Services/RedisService.js';
+import ListCacheService from '../Services/ListCacheService.js';
 
 export default class ClearCacheCommand {
     static signature = 'cache:clear';
 
-    static description = 'Invalidar cache de busca';
+    static description =
+        'Invalidar caches de busca e listagens';
 
     static async handle() {
         const redis = await RedisService.connect();
@@ -14,6 +17,11 @@ export default class ClearCacheCommand {
             randomUUID()
         );
 
-        console.log('[COMMAND] Cache invalidado');
+        await ListCacheService.invalidate('users');
+        await ListCacheService.invalidate('courses');
+
+        console.log(
+            '[COMMAND] Caches da aplicacao invalidados'
+        );
     }
 }

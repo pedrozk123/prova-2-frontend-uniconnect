@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { Course } from '../../Models/index.js';
 
+import ListCacheService from '../../Services/ListCacheService.js';
+
 import {
     getPagination,
     paginatedResponse
@@ -11,19 +13,43 @@ const courseSchema = z.object({
     description: z.string().trim().min(5).max(2000)
 });
 
+async function invalidateCourses() {
+    await ListCacheService.invalidate('courses')
+        .catch(error => {
+            console.error(
+                '[CACHE] Falha na invalidacao:',
+                error.message
+            );
+        });
+}
+
 export default class CourseController {
     static async index(req, res) {
-        const { page, limit, offset } = getPagination(req.query);
+        const { page, limit, offset } =
+            getPagination(req.query);
 
-        const result = await Course.findAndCountAll({
+        const result = await ListCacheService.remember(
+            'courses',
+            page,
             limit,
-            offset,
-            order: [['id', 'ASC']]
-        });
+            async () => {
+                const courses = await Course.findAndCountAll({
+                    limit,
+                    offset,
+                    order: [['id', 'ASC']]
+                });
 
-        return res.json(
-            paginatedResponse(result, page, limit)
+                return paginatedResponse(
+                    courses,
+                    page,
+                    limit
+                );
+            }
         );
+
+        res.set('X-Cache', result.cache);
+
+        return res.json(result.data);
     }
 
     static async show(req, res) {
@@ -49,11 +75,15 @@ export default class CourseController {
 
         const course = await Course.create(result.data);
 
+        await invalidateCourses();
+
         return res.status(201).json(course);
     }
 
     static async update(req, res) {
-        const result = courseSchema.partial().safeParse(req.body);
+        const result = courseSchema.partial().safeParse(
+            req.body
+        );
 
         if (!result.success) {
             return res.status(400).json({
@@ -71,6 +101,8 @@ export default class CourseController {
 
         await course.update(result.data);
 
+        await invalidateCourses();
+
         return res.json(course);
     }
 
@@ -84,6 +116,8 @@ export default class CourseController {
         }
 
         await course.destroy();
+
+        await invalidateCourses();
 
         return res.status(204).send();
     }

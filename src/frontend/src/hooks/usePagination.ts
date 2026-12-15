@@ -22,7 +22,7 @@ export function usePagination<T>(
     page: 1,
     limit,
     total: 0,
-    totalPages: 0,
+    next: null,
   })
 
   useEffect(() => {
@@ -37,7 +37,13 @@ export function usePagination<T>(
 
         if (active) {
           setData(result.data)
-          setPagination(result.pagination)
+
+          setPagination({
+            page: result.page,
+            limit: result.limit,
+            total: result.total,
+            next: result.next,
+          })
         }
       } catch {
         if (active) {

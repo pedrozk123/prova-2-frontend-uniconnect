@@ -28,30 +28,46 @@ export default class ElasticsearchService {
         });
     }
 
-    static async searchUsers(query) {
+    static async searchUsers(query, page = 1, limit = 10) {
         const exists = await client.indices.exists({
             index: 'users'
         });
 
         if (!exists) {
-            return [];
+            return {
+                rows: [],
+                count: 0
+            };
         }
 
         const result = await client.search({
             index: 'users',
-            size: 50,
+            from: (page - 1) * limit,
+            size: limit,
+            track_total_hits: true,
             query: {
-                match: {
-                    name: {
-                        query,
-                        fuzziness: 'AUTO'
-                    }
+                multi_match: {
+                    query,
+                    fields: ['name'],
+                    fuzziness: 'AUTO'
                 }
-            }
+            },
+            sort: [
+                { _score: 'desc' },
+                { id: 'asc' }
+            ]
         });
 
-        return result.hits.hits.map(
-            hit => hit._source
-        );
+        const total =
+            typeof result.hits.total === 'number'
+                ? result.hits.total
+                : result.hits.total?.value || 0;
+
+        return {
+            rows: result.hits.hits.map(
+                hit => hit._source
+            ),
+            count: total
+        };
     }
 }

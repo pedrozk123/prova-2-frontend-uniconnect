@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { User } from '../../Models/index.js';
 
 import RabbitMQService from '../../Services/RabbitMQService.js';
+import ListCacheService from '../../Services/ListCacheService.js';
 
 import {
     getPagination,
@@ -17,16 +18,29 @@ export default class UserController {
         const { page, limit, offset } =
             getPagination(req.query);
 
-        const result = await User.findAndCountAll({
-            attributes: ['id', 'name', 'photo'],
+        const result = await ListCacheService.remember(
+            'users',
+            page,
             limit,
-            offset,
-            order: [['id', 'ASC']]
-        });
+            async () => {
+                const users = await User.findAndCountAll({
+                    attributes: ['id', 'name', 'photo'],
+                    limit,
+                    offset,
+                    order: [['id', 'ASC']]
+                });
 
-        return res.json(
-            paginatedResponse(result, page, limit)
+                return paginatedResponse(
+                    users,
+                    page,
+                    limit
+                );
+            }
         );
+
+        res.set('X-Cache', result.cache);
+
+        return res.json(result.data);
     }
 
     static async me(req, res) {
@@ -60,6 +74,14 @@ export default class UserController {
 
         await user.update(result.data);
 
+        await ListCacheService.invalidate('users')
+            .catch(error => {
+                console.error(
+                    '[CACHE] Falha na invalidacao:',
+                    error.message
+                );
+            });
+
         try {
             await RabbitMQService.publish(
                 'SyncElasticJob',
@@ -91,6 +113,14 @@ export default class UserController {
         const userId = user.id;
 
         await user.destroy();
+
+        await ListCacheService.invalidate('users')
+            .catch(error => {
+                console.error(
+                    '[CACHE] Falha na invalidacao:',
+                    error.message
+                );
+            });
 
         try {
             await RabbitMQService.publish(

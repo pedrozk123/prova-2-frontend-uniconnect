@@ -2,16 +2,16 @@ export interface Pagination {
   page: number
   limit: number
   total: number
-  totalPages: number
+  next: number | null
 }
 
-export interface PaginatedResponse<T> {
+export interface PaginatedResponse<T> extends Pagination {
   data: T[]
-  pagination: Pagination
 }
 
 export interface ApiError {
   message: string
+  code?: string
 }
 
 export interface HealthResponse {

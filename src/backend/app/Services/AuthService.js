@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 
 import { User } from '../Models/index.js';
 import RabbitMQService from './RabbitMQService.js';
+import ListCacheService from './ListCacheService.js';
 
 export default class AuthService {
     static async register({ name, email, password }) {
@@ -13,6 +14,14 @@ export default class AuthService {
             email: email.toLowerCase(),
             passwordHash
         });
+
+        await ListCacheService.invalidate('users')
+            .catch(error => {
+                console.error(
+                    '[CACHE] Falha na invalidacao:',
+                    error.message
+                );
+            });
 
         const publicUser = {
             id: user.id,
