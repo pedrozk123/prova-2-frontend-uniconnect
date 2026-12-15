@@ -78,4 +78,41 @@ export default class UserController {
 
         return res.json(user);
     }
+
+    static async destroy(req, res) {
+        const user = await User.findByPk(req.userId);
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'Usuario nao encontrado'
+            });
+        }
+
+        const userId = user.id;
+
+        await user.destroy();
+
+        try {
+            await RabbitMQService.publish(
+                'SyncElasticJob',
+                {
+                    id: userId
+                }
+            );
+        } catch (error) {
+            console.error(
+                '[USER] Falha ao publicar Job:',
+                error.message
+            );
+        }
+
+        res.clearCookie('auth_token', {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+            path: '/'
+        });
+
+        return res.status(204).send();
+    }
 }

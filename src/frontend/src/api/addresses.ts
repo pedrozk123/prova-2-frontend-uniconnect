@@ -11,7 +11,7 @@ export const addressesService = {
     limit = 10,
   ): Promise<PaginatedResponse<Address>> {
     const response = await api.get<PaginatedResponse<Address>>(
-      '/users/me/addresses',
+      '/me/addresses',
       {
         params: { page, limit },
       },
@@ -22,7 +22,7 @@ export const addressesService = {
 
   async create(data: AddressInput): Promise<Address> {
     const response = await api.post<Address>(
-      '/users/me/addresses',
+      '/me/addresses',
       data,
     )
 
@@ -33,8 +33,8 @@ export const addressesService = {
     id: number,
     data: AddressInput,
   ): Promise<Address> {
-    const response = await api.patch<Address>(
-      `/users/me/addresses/${id}`,
+    const response = await api.put<Address>(
+      `/me/addresses/${id}`,
       data,
     )
 
@@ -42,6 +42,6 @@ export const addressesService = {
   },
 
   async remove(id: number): Promise<void> {
-    await api.delete(`/users/me/addresses/${id}`)
+    await api.delete(`/me/addresses/${id}`)
   },
 }

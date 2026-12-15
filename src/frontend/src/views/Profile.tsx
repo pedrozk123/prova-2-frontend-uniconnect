@@ -1,7 +1,7 @@
 ﻿import { useRef, useState } from 'react'
 import type { FormEvent, ChangeEvent } from 'react'
 
-import { Save, Camera } from 'lucide-react'
+import { Save, Camera, Trash2 } from 'lucide-react'
 import { isAxiosError } from 'axios'
 
 import { useAuth } from '../hooks/useAuth'
@@ -19,8 +19,11 @@ export default function Profile() {
   const [name, setName] = useState(user?.name ?? '')
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+
+  const busy = saving || uploading || deleting
 
   async function handlePhotoChange(
     event: ChangeEvent<HTMLInputElement>,
@@ -38,10 +41,13 @@ export default function Profile() {
       'image/jpeg',
       'image/png',
       'image/webp',
+      'image/gif',
     ]
 
     if (!allowedTypes.includes(file.type)) {
-      setError('Selecione uma imagem JPEG, PNG ou WebP.')
+      setError(
+        'Selecione uma imagem JPEG, PNG, WebP ou GIF.',
+      )
       return
     }
 
@@ -99,6 +105,35 @@ export default function Profile() {
     }
   }
 
+  async function handleDelete() {
+    const confirmation = window.prompt(
+      'Esta ação é irreversível. Seus endereços, matrículas e mensagens serão excluídos. Digite EXCLUIR para confirmar.',
+    )
+
+    if (confirmation !== 'EXCLUIR') return
+
+    setDeleting(true)
+    setError('')
+    setSuccess('')
+
+    try {
+      await usersService.remove()
+
+      window.location.replace('/login')
+    } catch (error) {
+      if (isAxiosError<ApiError>(error)) {
+        setError(
+          error.response?.data.message ||
+            'Não foi possível excluir a conta.',
+        )
+      } else {
+        setError('Erro inesperado.')
+      }
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   return (
     <section className="page-card">
       <div className="page-heading">
@@ -122,7 +157,7 @@ export default function Profile() {
           <input
             ref={fileInput}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             onChange={handlePhotoChange}
             hidden
           />
@@ -131,7 +166,7 @@ export default function Profile() {
             type="button"
             className="secondary-button"
             onClick={() => fileInput.current?.click()}
-            disabled={uploading || saving}
+            disabled={busy}
           >
             <Camera size={16} />
 
@@ -141,7 +176,7 @@ export default function Profile() {
           </button>
 
           <small className="photo-hint">
-            JPEG, PNG ou WebP. Máximo de 5 MB.
+            JPEG, PNG, WebP ou GIF. Máximo de 5 MB.
           </small>
         </div>
       </div>
@@ -189,7 +224,7 @@ export default function Profile() {
         <button
           className="primary-button"
           type="submit"
-          disabled={saving || uploading}
+          disabled={busy}
         >
           <Save size={18} />
 
@@ -198,6 +233,29 @@ export default function Profile() {
             : 'Salvar alterações'}
         </button>
       </form>
+
+      <div className="danger-zone">
+        <h2>Zona de perigo</h2>
+
+        <p>
+          A exclusão da sua conta é permanente.
+          Seus dados pessoais, endereços,
+          matrículas e mensagens serão removidos.
+        </p>
+
+        <button
+          type="button"
+          className="danger-button"
+          onClick={handleDelete}
+          disabled={busy}
+        >
+          <Trash2 size={18} />
+
+          {deleting
+            ? 'Excluindo conta...'
+            : 'Excluir minha conta'}
+        </button>
+      </div>
     </section>
   )
 }

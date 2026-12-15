@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile, unlink } from 'node:fs/promises';
+import { mkdir, writeFile, unlink, access } from 'node:fs/promises';
 import path from 'node:path';
 
 import { User } from '../../Models/index.js';
@@ -34,6 +34,15 @@ function detectExtension(buffer) {
         return 'webp';
     }
 
+    if (
+        buffer.length >= 6 &&
+        ['GIF87a', 'GIF89a'].includes(
+            buffer.toString('ascii', 0, 6)
+        )
+    ) {
+        return 'gif';
+    }
+
     return null;
 }
 
@@ -50,6 +59,22 @@ export default class PhotoController {
         if (!extension) {
             return res.status(400).json({
                 message: 'Conteudo de imagem invalido'
+            });
+        }
+
+        const originalExtension = path
+            .extname(req.file.originalname)
+            .slice(1)
+            .toLowerCase();
+
+        const normalizedExtension =
+            originalExtension === 'jpeg'
+                ? 'jpg'
+                : originalExtension;
+
+        if (normalizedExtension !== extension) {
+            return res.status(400).json({
+                message: 'Extensao de imagem invalida'
             });
         }
 
@@ -102,5 +127,48 @@ export default class PhotoController {
         }
 
         return res.json(user);
+    }
+
+    static async show(req, res) {
+        const filename = req.params.filename;
+
+        const validFilename =
+            /^[a-f0-9-]{36}\.(jpg|jpeg|png|gif|webp)$/i;
+
+        if (!validFilename.test(filename)) {
+            return res.status(400).json({
+                message: 'Nome de arquivo invalido'
+            });
+        }
+
+        const user = await User.findOne({
+            where: {
+                photo: `/api/uploads/${filename}`
+            },
+            attributes: ['id']
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'Foto nao encontrada'
+            });
+        }
+
+        const filepath = path.join(
+            uploadDirectory,
+            filename
+        );
+
+        try {
+            await access(filepath);
+        } catch {
+            return res.status(404).json({
+                message: 'Foto nao encontrada'
+            });
+        }
+
+        res.set('Cache-Control', 'private, no-store');
+
+        return res.sendFile(filepath);
     }
 }

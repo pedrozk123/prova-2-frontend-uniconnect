@@ -22,17 +22,7 @@ app.get('/metrics', MetricsService.metrics);
 
 app.use(MetricsService.middleware);
 
-app.use(
-    '/api/uploads',
-    express.static('/app/uploads', {
-        index: false,
-        dotfiles: 'deny',
-        maxAge: '1d',
-        immutable: true
-    })
-);
-
-app.get('/api/health', async (req, res) => {
+app.get('/health', async (req, res) => {
     try {
         await sequelize.authenticate();
 
@@ -49,7 +39,25 @@ app.get('/api/health', async (req, res) => {
     }
 });
 
-app.use('/api', apiRoutes);
+// Compatibilidade com o healthcheck do Docker
+app.get('/api/health', async (req, res) => {
+    try {
+        await sequelize.authenticate();
+
+        return res.json({
+            status: 'ok',
+            application: 'UniConnect',
+            database: 'connected'
+        });
+    } catch {
+        return res.status(503).json({
+            status: 'error',
+            database: 'disconnected'
+        });
+    }
+});
+
+app.use('/', apiRoutes);
 
 app.use((error, req, res, next) => {
     console.error('[API]', error.name);

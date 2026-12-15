@@ -33,7 +33,7 @@ export const coursesService = {
     id: number,
     data: CourseInput,
   ): Promise<Course> {
-    const response = await api.patch<Course>(
+    const response = await api.put<Course>(
       `/courses/${id}`,
       data,
     )

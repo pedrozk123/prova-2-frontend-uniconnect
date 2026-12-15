@@ -9,7 +9,7 @@ import type {
 export const authService = {
   async login(credentials: LoginCredentials): Promise<User> {
     const response = await api.post<User>(
-      '/auth/login',
+      '/login',
       credentials,
     )
 
@@ -18,7 +18,7 @@ export const authService = {
 
   async register(credentials: RegisterCredentials): Promise<User> {
     const response = await api.post<User>(
-      '/auth/register',
+      '/users',
       credentials,
     )
 
@@ -26,11 +26,11 @@ export const authService = {
   },
 
   async logout(): Promise<void> {
-    await api.post('/auth/logout')
+    await api.post('/logout')
   },
 
   async me(): Promise<User> {
-    const response = await api.get<User>('/users/me')
+    const response = await api.get<User>('/me')
 
     return response.data
   },

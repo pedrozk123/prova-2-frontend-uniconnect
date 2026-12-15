@@ -13,42 +13,56 @@ import uploadPhoto from '../app/Http/Middleware/uploadPhoto.js';
 
 const router = Router();
 
+// Rotas publicas
+router.post('/users', AuthController.register);
+router.post('/login', AuthController.login);
+
+// Todas as rotas abaixo exigem autenticacao
+router.use(auth);
+
 // Autenticacao
-router.post('/auth/register', AuthController.register);
-router.post('/auth/login', AuthController.login);
-router.post('/auth/logout', AuthController.logout);
+router.post('/logout', AuthController.logout);
 
 // Usuarios
-router.get('/users', auth, UserController.index);
-router.get('/users/me', auth, UserController.me);
-router.patch('/users/me', auth, UserController.update);
+router.get('/users', UserController.index);
 
+// Perfil contextual
+router.get('/me', UserController.me);
+router.put('/me', UserController.update);
+router.delete('/me', UserController.destroy);
+
+// Upload de foto
 router.post(
-    '/users/me/photo',
-    auth,
+    '/me/photo',
     uploadPhoto,
     PhotoController.store
 );
 
+// Download protegido de fotos
+router.get(
+    '/uploads/:filename',
+    PhotoController.show
+);
+
 // Enderecos
-router.get('/users/me/addresses', auth, AddressController.index);
-router.post('/users/me/addresses', auth, AddressController.store);
-router.patch('/users/me/addresses/:id', auth, AddressController.update);
-router.delete('/users/me/addresses/:id', auth, AddressController.destroy);
+router.get('/me/addresses', AddressController.index);
+router.post('/me/addresses', AddressController.store);
+router.put('/me/addresses/:id', AddressController.update);
+router.delete('/me/addresses/:id', AddressController.destroy);
 
 // Cursos
-router.get('/courses', auth, CourseController.index);
-router.get('/courses/:id', auth, CourseController.show);
-router.post('/courses', auth, CourseController.store);
-router.patch('/courses/:id', auth, CourseController.update);
-router.delete('/courses/:id', auth, CourseController.destroy);
+router.get('/courses', CourseController.index);
+router.get('/courses/:id', CourseController.show);
+router.post('/courses', CourseController.store);
+router.put('/courses/:id', CourseController.update);
+router.delete('/courses/:id', CourseController.destroy);
 
 // Matriculas
-router.get('/users/me/courses', auth, EnrollmentController.index);
-router.post('/users/me/courses', auth, EnrollmentController.store);
-router.delete('/users/me/courses/:courseId', auth, EnrollmentController.destroy);
+router.get('/me/courses', EnrollmentController.index);
+router.post('/me/courses', EnrollmentController.store);
+router.delete('/me/courses/:courseId', EnrollmentController.destroy);
 
 // Busca
-router.get('/search/users', auth, SearchController.users);
+router.get('/search/users', SearchController.users);
 
 export default router;

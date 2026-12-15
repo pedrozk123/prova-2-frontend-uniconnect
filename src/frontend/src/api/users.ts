@@ -4,39 +4,39 @@ import type { User } from '../models/entities'
 import type { PaginatedResponse } from '../models/api'
 
 export const usersService = {
-  async list(
-    page = 1,
-    limit = 10,
-  ): Promise<PaginatedResponse<User>> {
-    const response = await api.get<PaginatedResponse<User>>(
+  async list(page = 1, limit = 10) {
+    const { data } = await api.get<PaginatedResponse<User>>(
       '/users',
       {
         params: { page, limit },
       },
     )
 
-    return response.data
+    return data
   },
 
-  async update(name: string): Promise<User> {
-    const response = await api.patch<User>(
-      '/users/me',
-      { name },
-    )
+  async update(name: string) {
+    const { data } = await api.put<User>('/me', {
+      name,
+    })
 
-    return response.data
+    return data
   },
 
-  async uploadPhoto(file: File): Promise<User> {
+  async uploadPhoto(file: File) {
     const formData = new FormData()
 
     formData.append('photo', file)
 
-    const response = await api.post<User>(
-      '/users/me/photo',
+    const { data } = await api.post<User>(
+      '/me/photo',
       formData,
     )
 
-    return response.data
+    return data
+  },
+
+  async remove(): Promise<void> {
+    await api.delete('/me')
   },
 }

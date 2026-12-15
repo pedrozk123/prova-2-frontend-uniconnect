@@ -1,33 +1,77 @@
 import jwt from 'jsonwebtoken';
+import { User } from '../../Models/index.js';
 
-export default function auth(req, res, next) {
-    const token = req.cookies.auth_token;
+export default async function auth(req, res, next) {
+    const token = req.cookies?.auth_token;
+
+    function unauthorized(message, code) {
+        res.clearCookie('auth_token', {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+            path: '/'
+        });
+
+        return res.status(401).json({
+            message,
+            code
+        });
+    }
 
     if (!token) {
-        return res.status(401).json({
-            message: 'Autenticacao necessaria'
-        });
+        return unauthorized(
+            'Token ausente',
+            'TOKEN_MISSING'
+        );
     }
 
-    try {
-        const payload = jwt.verify(
-            token,
-            process.env.JWT_SECRET,
-            { algorithms: ['HS256'] }
-        );
+    const payload = (() => {
+        try {
+            return jwt.verify(
+                token,
+                process.env.JWT_SECRET,
+                { algorithms: ['HS256'] }
+            );
+        } catch (error) {
+            return error;
+        }
+    })();
 
-        const userId = Number(payload.sub);
-
-        if (!Number.isInteger(userId) || userId <= 0) {
-            throw new Error('Usuario invalido');
+    if (payload instanceof Error) {
+        if (payload.name === 'TokenExpiredError') {
+            return unauthorized(
+                'Token expirado',
+                'TOKEN_EXPIRED'
+            );
         }
 
-        req.userId = userId;
-
-        return next();
-    } catch {
-        return res.status(401).json({
-            message: 'Token invalido ou expirado'
-        });
+        return unauthorized(
+            'Token invalido',
+            'TOKEN_INVALID'
+        );
     }
+
+    const userId = Number(payload.sub);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+        return unauthorized(
+            'Token invalido',
+            'TOKEN_INVALID'
+        );
+    }
+
+    const user = await User.findByPk(userId, {
+        attributes: ['id']
+    });
+
+    if (!user) {
+        return unauthorized(
+            'Usuario nao encontrado',
+            'USER_NOT_FOUND'
+        );
+    }
+
+    req.userId = userId;
+
+    return next();
 }

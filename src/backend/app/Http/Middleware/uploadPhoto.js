@@ -3,7 +3,8 @@ import multer from 'multer';
 const allowedTypes = [
     'image/jpeg',
     'image/png',
-    'image/webp'
+    'image/webp',
+    'image/gif'
 ];
 
 const upload = multer({

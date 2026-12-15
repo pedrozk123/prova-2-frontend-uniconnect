@@ -18,6 +18,16 @@ export default class ElasticsearchService {
         });
     }
 
+    static async deleteUser(userId) {
+        return client.delete({
+            index: 'users',
+            id: String(userId),
+            refresh: 'wait_for'
+        }, {
+            ignore: [404]
+        });
+    }
+
     static async searchUsers(query) {
         const exists = await client.indices.exists({
             index: 'users'
