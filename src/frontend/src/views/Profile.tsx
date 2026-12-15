@@ -1,7 +1,14 @@
-﻿import { useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ChangeEvent } from 'react'
 
-import { Save, Camera, Trash2 } from 'lucide-react'
+import {
+  Save,
+  Camera,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react'
+
 import { isAxiosError } from 'axios'
 
 import { useAuth } from '../hooks/useAuth'
@@ -23,9 +30,30 @@ export default function Profile() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
+  const [selectedFile, setSelectedFile] =
+    useState<File | null>(null)
+
+  const [previewUrl, setPreviewUrl] =
+    useState<string | null>(null)
+
   const busy = saving || uploading || deleting
 
-  async function handlePhotoChange(
+  useEffect(() => {
+    if (!selectedFile) {
+      setPreviewUrl(null)
+      return
+    }
+
+    const url = URL.createObjectURL(selectedFile)
+
+    setPreviewUrl(url)
+
+    return () => {
+      URL.revokeObjectURL(url)
+    }
+  }, [selectedFile])
+
+  function handlePhotoChange(
     event: ChangeEvent<HTMLInputElement>,
   ) {
     const file = event.target.files?.[0]
@@ -36,6 +64,7 @@ export default function Profile() {
 
     setError('')
     setSuccess('')
+    setSelectedFile(null)
 
     const allowedTypes = [
       'image/jpeg',
@@ -56,13 +85,32 @@ export default function Profile() {
       return
     }
 
+    setSelectedFile(file)
+  }
+
+  function cancelPhoto() {
+    setSelectedFile(null)
+    setError('')
+    setSuccess('')
+  }
+
+  async function handlePhotoUpload() {
+    if (!selectedFile || busy) return
+
     setUploading(true)
+    setError('')
+    setSuccess('')
 
     try {
-      await usersService.uploadPhoto(file)
+      await usersService.uploadPhoto(selectedFile)
+
+      setSelectedFile(null)
+
       await refreshUser()
 
-      setSuccess('Foto de perfil atualizada com sucesso!')
+      setSuccess(
+        'Foto de perfil atualizada com sucesso!',
+      )
     } catch (error) {
       if (isAxiosError<ApiError>(error)) {
         setError(
@@ -90,7 +138,9 @@ export default function Profile() {
       await usersService.update(name.trim())
       await refreshUser()
 
-      setSuccess('Perfil atualizado com sucesso!')
+      setSuccess(
+        'Perfil atualizado com sucesso!',
+      )
     } catch (error) {
       if (isAxiosError<ApiError>(error)) {
         setError(
@@ -169,10 +219,7 @@ export default function Profile() {
             disabled={busy}
           >
             <Camera size={16} />
-
-            {uploading
-              ? 'Enviando foto...'
-              : 'Alterar foto'}
+            Alterar foto
           </button>
 
           <small className="photo-hint">
@@ -180,6 +227,53 @@ export default function Profile() {
           </small>
         </div>
       </div>
+
+      {selectedFile && previewUrl && (
+        <div className="photo-preview-panel">
+          <h2>Prévia da nova foto</h2>
+
+          <img
+            className="photo-preview-image"
+            src={previewUrl}
+            alt="Prévia da nova foto de perfil"
+          />
+
+          <strong>{selectedFile.name}</strong>
+
+          <small>
+            {(selectedFile.size / 1024).toFixed(1)} KB
+          </small>
+
+          <p>
+            Confirme o envio para atualizar sua foto.
+          </p>
+
+          <div className="form-actions">
+            <button
+              type="button"
+              className="primary-button"
+              onClick={handlePhotoUpload}
+              disabled={busy}
+            >
+              <Upload size={18} />
+
+              {uploading
+                ? 'Enviando...'
+                : 'Confirmar envio'}
+            </button>
+
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={cancelPhoto}
+              disabled={busy}
+            >
+              <X size={18} />
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
 
       <form
         className="entity-form"
@@ -192,10 +286,13 @@ export default function Profile() {
         <input
           id="profile-name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) =>
+            setName(event.target.value)
+          }
           minLength={3}
           maxLength={120}
           required
+          disabled={busy}
         />
 
         <label htmlFor="profile-email">

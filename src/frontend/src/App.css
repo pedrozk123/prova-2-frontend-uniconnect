@@ -1267,3 +1267,43 @@ button:disabled {
   justify-content: center;
   gap: 8px;
 }
+
+/* Preview de foto antes do upload */
+
+.photo-preview-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  margin-bottom: 28px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.photo-preview-panel h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.photo-preview-image {
+  width: 150px;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid #bfdbfe;
+  background: #ffffff;
+}
+
+.photo-preview-panel small {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.photo-preview-panel p {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0;
+}
