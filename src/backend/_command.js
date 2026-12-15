@@ -2,7 +2,9 @@ import sequelize from './database/connection.js';
 import './app/Models/index.js';
 
 import loadCommands from './utils/loadCommands.js';
+
 import RedisService from './app/Services/RedisService.js';
+import RabbitMQService from './app/Services/RabbitMQService.js';
 
 async function start() {
     try {
@@ -44,8 +46,22 @@ async function start() {
 
         process.exitCode = 1;
     } finally {
-        await sequelize.close();
-        await RedisService.disconnect();
+        const results = await Promise.allSettled([
+            sequelize.close(),
+            RedisService.disconnect(),
+            RabbitMQService.disconnect()
+        ]);
+
+        for (const result of results) {
+            if (result.status === 'rejected') {
+                console.error(
+                    '[COMMAND] Erro ao encerrar conexao:',
+                    result.reason
+                );
+
+                process.exitCode = 1;
+            }
+        }
     }
 }
 

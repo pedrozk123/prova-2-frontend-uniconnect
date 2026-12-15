@@ -1,9 +1,10 @@
 import { Course } from '../Models/index.js';
 
 export default class SeedDatabaseCommand {
-    static signature = 'database:seed';
+    static signature = 'seed';
 
-    static description = 'Popular banco com dados de demonstracao';
+    static description =
+        'Popular banco com dados de demonstracao';
 
     static async handle() {
         const courses = [

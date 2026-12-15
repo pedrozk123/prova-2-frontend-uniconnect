@@ -8,7 +8,7 @@ import './app/Models/index.js';
 import apiRoutes from './routes/api.js';
 import MetricsService from './app/Services/MetricsService.js';
 
-import { up as migrateMessages } from './database/migrations/002-add-message-course.js';
+import { migrate } from './database/migrate.js';
 
 const app = express();
 
@@ -69,13 +69,9 @@ async function start() {
 
         console.log('[DATABASE] PostgreSQL conectado');
 
-        await sequelize.sync();
+        await migrate(sequelize);
 
-        console.log('[DATABASE] Tabelas sincronizadas');
-
-        await migrateMessages(sequelize);
-
-        console.log('[DATABASE] Migration executada');
+        console.log('[DATABASE] Migrations verificadas');
 
         app.listen(port, '0.0.0.0', () => {
             console.log(
