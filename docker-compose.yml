@@ -1,6 +1,15 @@
 name: uniconnect
 
 services:
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+    volumes:
+      - frontend_public:/public
+    network_mode: none
+    restart: "no"
+
   web:
     build:
       context: .
@@ -201,6 +210,8 @@ services:
     networks:
       - fronteira
     depends_on:
+      frontend:
+        condition: service_completed_successfully
       web:
         condition: service_healthy
       websocket:
@@ -236,6 +247,7 @@ services:
 networks:
   fronteira:
     driver: bridge
+
   dados:
     driver: bridge
     internal: true
