@@ -1,3 +1,5 @@
+export type CacheStatus = 'HIT' | 'MISS'
+
 export interface Pagination {
   page: number
   limit: number
@@ -7,6 +9,7 @@ export interface Pagination {
 
 export interface PaginatedResponse<T> extends Pagination {
   data: T[]
+  cache?: CacheStatus
 }
 
 export interface ApiError {

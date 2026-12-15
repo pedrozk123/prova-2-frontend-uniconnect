@@ -1307,3 +1307,35 @@ button:disabled {
   font-size: 14px;
   margin: 0;
 }
+
+/* Indicadores de cache das listagens */
+
+.cache-badge {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: fit-content;
+  padding: 10px 14px;
+  margin-bottom: 20px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.cache-badge span {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.cache-badge-hit {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.cache-badge-miss {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}

@@ -9,6 +9,7 @@ import {
   Save,
   X,
   GraduationCap,
+  RefreshCw,
 } from 'lucide-react'
 
 import { isAxiosError } from 'axios'
@@ -20,6 +21,7 @@ import { enrollmentsService } from '../api/enrollments'
 import { usePagination } from '../hooks/usePagination'
 
 import Pagination from '../components/Pagination'
+import CacheBadge from '../components/CacheBadge'
 
 import type { Course } from '../models/entities'
 import type { ApiError } from '../models/api'
@@ -38,6 +40,7 @@ export default function Courses() {
     loading,
     error: listError,
     reload,
+    cache,
   } = usePagination<Course>(coursesService.list, 10)
 
   const [form, setForm] = useState<CourseInput>({
@@ -177,15 +180,32 @@ export default function Courses() {
           <p>Explore e gerencie os cursos disponíveis.</p>
         </div>
 
-        <button
-          className="primary-button"
-          onClick={openCreate}
-          disabled={formOpen || busy}
-        >
-          <Plus size={18} />
-          Novo curso
-        </button>
+        <div className="form-actions">
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={reload}
+            disabled={loading || busy}
+          >
+            <RefreshCw size={16} />
+            Atualizar cursos
+          </button>
+
+          <button
+            type="button"
+            className="primary-button"
+            onClick={openCreate}
+            disabled={formOpen || busy}
+          >
+            <Plus size={18} />
+            Novo curso
+          </button>
+        </div>
       </div>
+
+      {!loading && !listError && (
+        <CacheBadge cache={cache} />
+      )}
 
       {listError && (
         <div className="error-message" role="alert">

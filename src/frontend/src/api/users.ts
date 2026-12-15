@@ -4,15 +4,26 @@ import type { User } from '../models/entities'
 import type { PaginatedResponse } from '../models/api'
 
 export const usersService = {
-  async list(page = 1, limit = 10) {
-    const { data } = await api.get<PaginatedResponse<User>>(
+  async list(
+    page = 1,
+    limit = 10,
+  ): Promise<PaginatedResponse<User>> {
+    const response = await api.get<PaginatedResponse<User>>(
       '/users',
       {
         params: { page, limit },
       },
     )
 
-    return data
+    const cache = response.headers['x-cache']
+
+    return {
+      ...response.data,
+      cache:
+        cache === 'HIT' || cache === 'MISS'
+          ? cache
+          : undefined,
+    }
   },
 
   async update(name: string) {

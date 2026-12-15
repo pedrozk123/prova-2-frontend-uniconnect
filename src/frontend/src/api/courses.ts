@@ -17,7 +17,15 @@ export const coursesService = {
       },
     )
 
-    return response.data
+    const cache = response.headers['x-cache']
+
+    return {
+      ...response.data,
+      cache:
+        cache === 'HIT' || cache === 'MISS'
+          ? cache
+          : undefined,
+    }
   },
 
   async create(data: CourseInput): Promise<Course> {

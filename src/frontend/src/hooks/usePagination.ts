@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type {
   Pagination,
   PaginatedResponse,
+  CacheStatus,
 } from '../models/api'
 
 export function usePagination<T>(
@@ -18,12 +19,16 @@ export function usePagination<T>(
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
 
-  const [pagination, setPagination] = useState<Pagination>({
-    page: 1,
-    limit,
-    total: 0,
-    next: null,
-  })
+  const [cache, setCache] =
+    useState<CacheStatus | undefined>(undefined)
+
+  const [pagination, setPagination] =
+    useState<Pagination>({
+      page: 1,
+      limit,
+      total: 0,
+      next: null,
+    })
 
   useEffect(() => {
     let active = true
@@ -31,12 +36,14 @@ export function usePagination<T>(
     async function load() {
       setLoading(true)
       setError('')
+      setCache(undefined)
 
       try {
         const result = await fetchData(page, limit)
 
         if (active) {
           setData(result.data)
+          setCache(result.cache)
 
           setPagination({
             page: result.page,
@@ -47,7 +54,9 @@ export function usePagination<T>(
         }
       } catch {
         if (active) {
-          setError('Não foi possível carregar os dados.')
+          setError(
+            'Não foi possível carregar os dados.',
+          )
         }
       } finally {
         if (active) {
@@ -75,5 +84,6 @@ export function usePagination<T>(
     loading,
     error,
     reload,
+    cache,
   }
 }

@@ -1,10 +1,14 @@
-﻿import { Users as UsersIcon, RefreshCw } from 'lucide-react'
+﻿import {
+  Users as UsersIcon,
+  RefreshCw,
+} from 'lucide-react'
 
 import { usersService } from '../api/users'
 import { usePagination } from '../hooks/usePagination'
 
 import Avatar from '../components/Avatar'
 import Pagination from '../components/Pagination'
+import CacheBadge from '../components/CacheBadge'
 
 import type { User } from '../models/entities'
 
@@ -16,6 +20,7 @@ export default function Users() {
     loading,
     error,
     reload,
+    cache,
   } = usePagination<User>(usersService.list, 10)
 
   return (
@@ -23,7 +28,9 @@ export default function Users() {
       <div className="page-heading">
         <div>
           <h1>Usuários</h1>
-          <p>Conheça os membros da comunidade acadêmica.</p>
+          <p>
+            Conheça os membros da comunidade acadêmica.
+          </p>
         </div>
 
         <button
@@ -35,6 +42,10 @@ export default function Users() {
           Atualizar
         </button>
       </div>
+
+      {!loading && !error && (
+        <CacheBadge cache={cache} />
+      )}
 
       {error && (
         <div className="error-message" role="alert">
@@ -49,7 +60,10 @@ export default function Users() {
       ) : (
         <div className="entity-grid">
           {data.map((user) => (
-            <article className="entity-card" key={user.id}>
+            <article
+              className="entity-card"
+              key={user.id}
+            >
               <Avatar
                 name={user.name}
                 photo={user.photo}
@@ -76,4 +90,4 @@ export default function Users() {
       />
     </section>
   )
-}
+} 
