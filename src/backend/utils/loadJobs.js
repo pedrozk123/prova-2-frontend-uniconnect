@@ -20,11 +20,23 @@ export default async function loadJobs() {
         );
 
         const job = module.default;
-        const name = file.replace('.js', '');
 
-        jobs.set(name, job);
+        if (
+            typeof job?.name !== 'string' ||
+            typeof job?.handle !== 'function'
+        ) {
+            throw new Error(`Job invalido: ${file}`);
+        }
 
-        console.log(`[LOADER] Job carregado: ${name}`);
+        if (jobs.has(job.name)) {
+            throw new Error(`Job duplicado: ${job.name}`);
+        }
+
+        jobs.set(job.name, job);
+
+        console.log(
+            `[LOADER] Job carregado: ${job.name}`
+        );
     }
 
     return jobs;

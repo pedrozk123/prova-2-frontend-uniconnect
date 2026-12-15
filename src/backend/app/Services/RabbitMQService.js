@@ -1,16 +1,29 @@
 import amqp from 'amqplib';
 
-const queue = 'uniconnect.jobs';
+const queues = Object.freeze({
+    SaveMessageJob: 'save-message',
+    SyncElasticJob: 'sync-elastic',
+    WelcomeUserJob: 'sync-elastic'
+});
 
-let connection;
-let channel;
+const state = {
+    channelPromise: null
+};
 
 export default class RabbitMQService {
     static async connect() {
-        if (channel) {
-            return channel;
+        if (!state.channelPromise) {
+            state.channelPromise = this.openChannel()
+                .catch(error => {
+                    state.channelPromise = null;
+                    throw error;
+                });
         }
 
+        return state.channelPromise;
+    }
+
+    static async openChannel() {
         const user = encodeURIComponent(
             process.env.RABBITMQ_DEFAULT_USER
         );
@@ -19,7 +32,7 @@ export default class RabbitMQService {
             process.env.RABBITMQ_DEFAULT_PASS
         );
 
-        connection = await amqp.connect(
+        const connection = await amqp.connect(
             `amqp://${user}:${password}@rabbitmq:5672`
         );
 
@@ -32,11 +45,21 @@ export default class RabbitMQService {
             process.exit(1);
         });
 
-        channel = await connection.createConfirmChannel();
+        const channel = await connection.createConfirmChannel();
 
-        await channel.assertQueue(queue, {
-            durable: true
+        channel.on('error', error => {
+            console.error('[RABBITMQ]', error.message);
         });
+
+        channel.on('close', () => {
+            process.exit(1);
+        });
+
+        for (const queue of new Set(Object.values(queues))) {
+            await channel.assertQueue(queue, {
+                durable: true
+            });
+        }
 
         console.log('[RABBITMQ] Conectado');
 
@@ -44,33 +67,43 @@ export default class RabbitMQService {
     }
 
     static async publish(job, data) {
-        const currentChannel = await this.connect();
+        const queue = queues[job];
 
-        const message = JSON.stringify({
-            job,
-            data
-        });
+        if (!queue) {
+            throw new Error(`Job sem fila: ${job}`);
+        }
 
-        currentChannel.sendToQueue(
+        const channel = await this.connect();
+
+        channel.sendToQueue(
             queue,
-            Buffer.from(message),
+            Buffer.from(JSON.stringify({
+                job,
+                data
+            })),
             {
                 persistent: true,
                 contentType: 'application/json'
             }
         );
 
-        await currentChannel.waitForConfirms();
+        await channel.waitForConfirms();
 
-        console.log(`[RABBITMQ] Job publicado: ${job}`);
+        console.log(
+            `[RABBITMQ] ${job} publicado em ${queue}`
+        );
     }
 
-    static async consume(handler) {
-        const currentChannel = await this.connect();
+    static async consume(queue, handler) {
+        if (!Object.values(queues).includes(queue)) {
+            throw new Error(`Fila invalida: ${queue}`);
+        }
 
-        await currentChannel.prefetch(1);
+        const channel = await this.connect();
 
-        await currentChannel.consume(queue, async message => {
+        await channel.prefetch(1);
+
+        await channel.consume(queue, async message => {
             if (!message) {
                 return;
             }
@@ -80,13 +113,20 @@ export default class RabbitMQService {
                     message.content.toString()
                 );
 
+                if (queues[payload.job] !== queue) {
+                    throw new Error('Job na fila incorreta');
+                }
+
                 await handler(payload);
 
-                currentChannel.ack(message);
+                channel.ack(message);
             } catch (error) {
-                console.error('[WORKER]', error.message);
+                console.error(
+                    `[WORKER:${queue}]`,
+                    error.message
+                );
 
-                currentChannel.nack(message, false, false);
+                channel.nack(message, false, false);
             }
         });
     }

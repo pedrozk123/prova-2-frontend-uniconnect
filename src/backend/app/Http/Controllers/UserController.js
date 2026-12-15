@@ -62,7 +62,7 @@ export default class UserController {
 
         try {
             await RabbitMQService.publish(
-                'IndexUserJob',
+                'SyncElasticJob',
                 {
                     id: user.id,
                     name: user.name,

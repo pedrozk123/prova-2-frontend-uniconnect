@@ -62,17 +62,43 @@ services:
       postgres:
         condition: service_healthy
 
-  worker:
+  worker-save-message:
     build:
       context: .
       dockerfile: docker/node/Dockerfile
     restart: unless-stopped
-    command: ["node", "_worker.js"]
+    command: ["node", "_worker.js", "--queue=save-message"]
     env_file:
       - .env
+    environment:
+      POSTGRES_HOST: postgres
     networks:
       - dados
     depends_on:
+      web:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  worker-sync-elastic:
+    build:
+      context: .
+      dockerfile: docker/node/Dockerfile
+    restart: unless-stopped
+    command: ["node", "_worker.js", "--queue=sync-elastic"]
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+    networks:
+      - dados
+    depends_on:
+      web:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       elasticsearch:
@@ -101,6 +127,8 @@ services:
       redis:
         condition: service_healthy
       elasticsearch:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   mcp:

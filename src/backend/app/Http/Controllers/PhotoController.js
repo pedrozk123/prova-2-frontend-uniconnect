@@ -87,7 +87,7 @@ export default class PhotoController {
 
         try {
             await RabbitMQService.publish(
-                'IndexUserJob',
+                'SyncElasticJob',
                 {
                     id: user.id,
                     name: user.name,

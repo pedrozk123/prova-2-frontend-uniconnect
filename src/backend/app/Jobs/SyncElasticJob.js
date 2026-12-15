@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 
+import { createJob } from '../../utils/job.js';
+
 import ElasticsearchService from '../Services/ElasticsearchService.js';
 import RedisService from '../Services/RedisService.js';
 
-export default class IndexUserJob {
-    static async handle(data) {
-        await ElasticsearchService.indexUser(data);
+export default createJob({
+    name: 'SyncElasticJob',
+
+    handle: async payload => {
+        await ElasticsearchService.indexUser(payload);
 
         const redis = await RedisService.connect();
 
@@ -15,9 +19,9 @@ export default class IndexUserJob {
         );
 
         console.log(
-            `[JOB] Usuario ${data.id} indexado no Elasticsearch`
+            `[JOB] Usuario ${payload.id} indexado`
         );
 
         console.log('[CACHE] Cache de busca invalidado');
     }
-}
+});

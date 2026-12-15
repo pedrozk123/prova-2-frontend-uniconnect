@@ -1,21 +1,25 @@
+import { createJob } from '../../utils/job.js';
+
 import RedisService from '../Services/RedisService.js';
 
-export default class WelcomeUserJob {
-    static async handle(data) {
+export default createJob({
+    name: 'WelcomeUserJob',
+
+    handle: async payload => {
         const notification = {
-            userId: data.id,
-            message: `Bem-vindo ao UniConnect, ${data.name}!`,
+            userId: payload.id,
+            message: `Bem-vindo ao UniConnect, ${payload.name}!`,
             createdAt: new Date().toISOString()
         };
 
         await RedisService.set(
-            `notification:welcome:${data.id}`,
+            `notification:welcome:${payload.id}`,
             JSON.stringify(notification),
             86400
         );
 
         console.log(
-            `[JOB] Notificacao criada para ${data.name}`
+            `[JOB] Notificacao criada para ${payload.name}`
         );
     }
-}
+});

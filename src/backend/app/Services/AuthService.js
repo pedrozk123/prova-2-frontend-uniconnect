@@ -33,7 +33,7 @@ export default class AuthService {
             );
 
             await RabbitMQService.publish(
-                'IndexUserJob',
+                'SyncElasticJob',
                 jobData
             );
         } catch (error) {

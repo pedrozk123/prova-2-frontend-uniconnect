@@ -1,10 +1,12 @@
 import { User } from '../Models/index.js';
-import IndexUserJob from '../Jobs/IndexUserJob.js';
+
+import RabbitMQService from '../Services/RabbitMQService.js';
 
 export default class ReindexUsersCommand {
-    static signature = 'users:reindex';
+    static signature = 'reindex';
 
-    static description = 'Reindexar usuarios no Elasticsearch';
+    static description =
+        'Despachar Jobs de reindexacao de usuarios';
 
     static async handle() {
         const users = await User.findAll({
@@ -12,11 +14,18 @@ export default class ReindexUsersCommand {
         });
 
         for (const user of users) {
-            await IndexUserJob.handle(user);
+            await RabbitMQService.publish(
+                'SyncElasticJob',
+                {
+                    id: user.id,
+                    name: user.name,
+                    photo: user.photo
+                }
+            );
         }
 
         console.log(
-            `[COMMAND] ${users.length} usuarios reindexados`
+            `[COMMAND] ${users.length} Jobs publicados`
         );
     }
 }
