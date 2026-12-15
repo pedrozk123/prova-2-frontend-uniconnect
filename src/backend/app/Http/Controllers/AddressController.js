@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { Address } from '../../Models/index.js';
 
+import {
+    getPagination,
+    paginatedResponse
+} from '../../../utils/pagination.js';
+
 const addressSchema = z.object({
     street: z.string().trim().min(3).max(255),
     number: z.string().trim().min(1).max(20),
@@ -11,12 +16,18 @@ const addressSchema = z.object({
 
 export default class AddressController {
     static async index(req, res) {
-        const addresses = await Address.findAll({
+        const { page, limit, offset } = getPagination(req.query);
+
+        const result = await Address.findAndCountAll({
             where: { userId: req.userId },
+            limit,
+            offset,
             order: [['id', 'ASC']]
         });
 
-        return res.json(addresses);
+        return res.json(
+            paginatedResponse(result, page, limit)
+        );
     }
 
     static async store(req, res) {
