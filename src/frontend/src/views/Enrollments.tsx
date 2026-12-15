@@ -11,14 +11,20 @@ import { Link } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 
 import { enrollmentsService } from '../api/enrollments'
+import { useAxios } from '../hooks/useAxios'
 
 import type { Course } from '../models/entities'
 import type { ApiError } from '../models/api'
 
 export default function Enrollments() {
-  const [courses, setCourses] = useState<Course[]>([])
-  const [loading, setLoading] = useState(true)
-  const [version, setVersion] = useState(0)
+  const {
+    data,
+    loading,
+    error: requestError,
+    execute,
+  } = useAxios<Course[]>()
+
+  const courses = data ?? []
 
   const [cancelingId, setCancelingId] =
     useState<number | null>(null)
@@ -27,38 +33,19 @@ export default function Enrollments() {
   const [success, setSuccess] = useState('')
 
   useEffect(() => {
-    let active = true
+    void execute({
+      method: 'GET',
+      url: '/me/courses',
+    })
+  }, [execute])
 
-    async function load() {
-      setLoading(true)
-      setError('')
+  async function reload() {
+    setError('')
 
-      try {
-        const result = await enrollmentsService.list()
-
-        if (active) {
-          setCourses(result)
-        }
-      } catch {
-        if (active) {
-          setError('Não foi possível carregar as matrículas.')
-        }
-      } finally {
-        if (active) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void load()
-
-    return () => {
-      active = false
-    }
-  }, [version])
-
-  function reload() {
-    setVersion((previous) => previous + 1)
+    await execute({
+      method: 'GET',
+      url: '/me/courses',
+    })
   }
 
   async function handleCancel(course: Course) {
@@ -75,11 +62,9 @@ export default function Enrollments() {
     try {
       await enrollmentsService.cancel(course.id)
 
-      setCourses((previous) =>
-        previous.filter((item) => item.id !== course.id),
-      )
-
       setSuccess('Matrícula cancelada com sucesso!')
+
+      await reload()
     } catch (error) {
       if (isAxiosError<ApiError>(error)) {
         setError(
@@ -99,7 +84,10 @@ export default function Enrollments() {
       <div className="page-heading">
         <div>
           <h1>Minhas matrículas</h1>
-          <p>Acompanhe os cursos em que você está matriculado.</p>
+
+          <p>
+            Acompanhe os cursos em que você está matriculado.
+          </p>
         </div>
 
         <button
@@ -112,9 +100,9 @@ export default function Enrollments() {
         </button>
       </div>
 
-      {error && (
+      {(error || requestError) && (
         <div className="error-message" role="alert">
-          {error}
+          {error || requestError}
         </div>
       )}
 
@@ -125,6 +113,16 @@ export default function Enrollments() {
       )}
 
       {loading ? (
+        <p>Carregando matrículas...</p>
+      ) : requestError ? (
+        <button
+          className="secondary-button"
+          onClick={reload}
+          disabled={cancelingId !== null}
+        >
+          Tentar novamente
+        </button>
+      ) : data === null ? (
         <p>Carregando matrículas...</p>
       ) : courses.length === 0 ? (
         <div className="empty-state">
