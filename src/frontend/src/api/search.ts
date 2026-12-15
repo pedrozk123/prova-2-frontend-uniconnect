@@ -13,6 +13,7 @@ export const searchService = {
     query: string,
     page = 1,
     limit = 10,
+    signal?: AbortSignal,
   ): Promise<SearchResponse<User>> {
     const response = await api.get<SearchResponse<User>>(
       '/search/users',
@@ -22,6 +23,7 @@ export const searchService = {
           page,
           limit,
         },
+        signal,
       },
     )
 
