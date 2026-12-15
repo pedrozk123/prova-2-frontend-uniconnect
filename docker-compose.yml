@@ -97,8 +97,6 @@ services:
     depends_on:
       web:
         condition: service_healthy
-      postgres:
-        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       elasticsearch:
@@ -135,16 +133,17 @@ services:
     build:
       context: .
       dockerfile: docker/node/Dockerfile
+    restart: unless-stopped
     command: ["node", "_mcp.js"]
     env_file:
       - .env
     environment:
+      MCP_PORT: 3003
       POSTGRES_HOST: postgres
-    stdin_open: true
-    tty: false
-    profiles:
-      - cli
+    ports:
+      - "127.0.0.1:3003:3003"
     networks:
+      - fronteira
       - dados
     depends_on:
       web:
@@ -153,6 +152,12 @@ services:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3003/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   postgres:
     image: postgres:16-alpine

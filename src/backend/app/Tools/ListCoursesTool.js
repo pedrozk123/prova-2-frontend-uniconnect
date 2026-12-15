@@ -1,20 +1,34 @@
 import { z } from 'zod';
+
+import { createTool } from '../../utils/tool.js';
 import { Course } from '../Models/index.js';
 
-export default class ListCoursesTool {
-    static name = 'list_courses';
+export default createTool({
+    name: 'list_courses',
 
-    static description = 'Listar cursos cadastrados';
+    description:
+        'Lista os cursos cadastrados no UniConnect. ' +
+        'Utilize para consultar as disciplinas disponiveis, ' +
+        'seus identificadores e suas descricoes.',
 
-    static inputSchema = {
-        limit: z.number().int().min(1).max(100).default(10)
-    };
+    inputSchema: {
+        limit: z.number()
+            .int()
+            .min(1)
+            .max(100)
+            .default(10)
+            .describe('Quantidade maxima de cursos retornados')
+    },
 
-    static async handle({ limit }) {
+    handle: async ({ limit }) => {
         return Course.findAll({
-            attributes: ['id', 'name', 'description'],
+            attributes: [
+                'id',
+                'name',
+                'description'
+            ],
             limit,
             order: [['id', 'ASC']]
         });
     }
-}
+});

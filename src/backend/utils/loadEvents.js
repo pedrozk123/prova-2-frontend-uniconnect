@@ -28,7 +28,7 @@ async function scan(directory) {
         const event = module.default;
 
         if (
-            typeof event?.event !== 'string' ||
+            typeof event?.name !== 'string' ||
             typeof event?.handle !== 'function'
         ) {
             throw new Error(
@@ -50,16 +50,16 @@ export default async function loadEvents() {
     const names = new Set();
 
     for (const event of events) {
-        if (names.has(event.event)) {
+        if (names.has(event.name)) {
             throw new Error(
-                `Event duplicado: ${event.event}`
+                `Event duplicado: ${event.name}`
             );
         }
 
-        names.add(event.event);
+        names.add(event.name);
 
         console.log(
-            `[LOADER] Event carregado: ${event.event}`
+            `[LOADER] Event carregado: ${event.name}`
         );
     }
 

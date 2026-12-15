@@ -1,5 +1,5 @@
-export function createEvent({ event, handle }) {
-    if (typeof event !== 'string' || !event.trim()) {
+export function createEvent({ name, handle }) {
+    if (typeof name !== 'string' || !name.trim()) {
         throw new Error('Nome do Event invalido');
     }
 
@@ -8,7 +8,7 @@ export function createEvent({ event, handle }) {
     }
 
     return Object.freeze({
-        event,
+        name,
         handle
     });
 }

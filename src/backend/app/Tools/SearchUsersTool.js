@@ -1,16 +1,25 @@
 import { z } from 'zod';
+
+import { createTool } from '../../utils/tool.js';
 import ElasticsearchService from '../Services/ElasticsearchService.js';
 
-export default class SearchUsersTool {
-    static name = 'search_users';
+export default createTool({
+    name: 'search_users',
 
-    static description = 'Buscar usuarios pelo nome';
+    description:
+        'Busca usuarios da comunidade academica pelo nome. ' +
+        'Utilize quando precisar encontrar pessoas ou descobrir ' +
+        'seus identificadores. Aceita pequenos erros de digitacao.',
 
-    static inputSchema = {
-        query: z.string().trim().min(2).max(120)
-    };
+    inputSchema: {
+        query: z.string()
+            .trim()
+            .min(2)
+            .max(120)
+            .describe('Nome ou parte do nome do usuario')
+    },
 
-    static async handle({ query }) {
+    handle: async ({ query }) => {
         const result =
             await ElasticsearchService.searchUsers(
                 query,
@@ -20,4 +29,4 @@ export default class SearchUsersTool {
 
         return result.rows;
     }
-}
+});

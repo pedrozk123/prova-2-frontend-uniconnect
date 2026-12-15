@@ -1,18 +1,31 @@
 import { z } from 'zod';
+
+import { createTool } from '../../utils/tool.js';
 import { User } from '../Models/index.js';
 
-export default class GetUserProfileTool {
-    static name = 'get_user_profile';
+export default createTool({
+    name: 'get_user_profile',
 
-    static description = 'Consultar perfil publico de um usuario';
+    description:
+        'Consulta o perfil publico de um usuario pelo ID. ' +
+        'Caso nao conheca o identificador, utilize primeiro ' +
+        'a ferramenta search_users. Nao retorna senhas, ' +
+        'enderecos ou emails privados.',
 
-    static inputSchema = {
-        userId: z.number().int().positive()
-    };
+    inputSchema: {
+        userId: z.number()
+            .int()
+            .positive()
+            .describe('Identificador numerico do usuario')
+    },
 
-    static async handle({ userId }) {
+    handle: async ({ userId }) => {
         const user = await User.findByPk(userId, {
-            attributes: ['id', 'name', 'photo']
+            attributes: [
+                'id',
+                'name',
+                'photo'
+            ]
         });
 
         if (!user) {
@@ -21,4 +34,4 @@ export default class GetUserProfileTool {
 
         return user;
     }
-}
+});

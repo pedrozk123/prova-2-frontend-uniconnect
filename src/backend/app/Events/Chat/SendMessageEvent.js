@@ -10,7 +10,7 @@ const schema = z.object({
 });
 
 export default createEvent({
-    event: 'chat:message',
+    name: 'chat:message',
 
     handle: async (io, socket, data) => {
         const result = schema.safeParse(data);

@@ -145,7 +145,7 @@ async function start() {
             let pending = Promise.resolve();
 
             for (const event of events) {
-                socket.on(event.event, data => {
+                socket.on(event.name, data => {
                     pending = pending.then(async () => {
                         if (!socket.connected) {
                             return;

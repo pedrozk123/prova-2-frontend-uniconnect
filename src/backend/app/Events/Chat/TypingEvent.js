@@ -3,7 +3,7 @@ import ChatService from '../../Services/ChatService.js';
 import RabbitMQService from '../../Services/RabbitMQService.js';
 
 export default createEvent({
-    event: 'chat:typing',
+    name: 'chat:typing',
 
     handle: async (io, socket, data) => {
         if (typeof data?.isTyping !== 'boolean') {
