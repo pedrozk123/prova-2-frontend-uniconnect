@@ -1,4 +1,4 @@
-﻿{
+{
   "annotations": {
     "list": [
       {
@@ -18,7 +18,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 1,
+  "id": null,
   "links": [],
   "panels": [
     {
@@ -150,7 +150,7 @@
           "refId": "A"
         }
       ],
-      "title": "Total de requisiÃ§Ãµes",
+      "title": "Total de requisições",
       "type": "stat"
     },
     {
@@ -307,7 +307,7 @@
           "refId": "A"
         }
       ],
-      "title": "RequisiÃ§Ãµes por segundo",
+      "title": "Requisições por segundo",
       "type": "timeseries"
     },
     {
@@ -400,7 +400,7 @@
           "refId": "A"
         }
       ],
-      "title": "Tempo mÃ©dio de resposta",
+      "title": "Tempo médio de resposta",
       "type": "timeseries"
     },
     {
@@ -487,13 +487,13 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "uniconnect_process_resident_memory_bytes / 1024 / 1024",
+          "expr": "uniconnect_process_resident_memory_bytes{job=\"uniconnect-web\"} / 1024 / 1024",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
         }
       ],
-      "title": "Consumo de memÃ³ria (MiB)",
+      "title": "Consumo de memória (MiB)",
       "type": "timeseries"
     },
     {
@@ -580,7 +580,7 @@
       "targets": [
         {
           "editorMode": "code",
-          "expr": "rate(uniconnect_process_cpu_seconds_total[1m]) * 100",
+          "expr": "rate(uniconnect_process_cpu_seconds_total{job=\"uniconnect-web\"}[1m]) * 100",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -588,23 +588,289 @@
       ],
       "title": "Consumo de CPU (%)",
       "type": "timeseries"
+    },
+    {
+      "id": 8,
+      "title": "Cache HIT",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "uniconnect-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(uniconnect_cache_requests_total{result=\"HIT\"})",
+          "range": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Cache MISS",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "uniconnect-prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 16,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(uniconnect_cache_requests_total{result=\"MISS\"})",
+          "range": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Taxa de acertos (%)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "uniconnect-prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 16,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum(uniconnect_cache_requests_total{result=\"HIT\"}) / clamp_min(sum(uniconnect_cache_requests_total), 1)",
+          "range": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Jobs publicados (servicos monitorados)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "uniconnect-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(uniconnect_jobs_published_total) or vector(0)",
+          "range": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Jobs concluidos",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "uniconnect-prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(uniconnect_jobs_processed_total{result=\"success\"})",
+          "range": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Jobs com falha",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "uniconnect-prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 20,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(uniconnect_jobs_processed_total{result=\"failure\"})",
+          "range": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "Duracao media dos Jobs (s)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "uniconnect-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (queue) (rate(uniconnect_job_duration_seconds_sum[5m])) / sum by (queue) (rate(uniconnect_job_duration_seconds_count[5m]))",
+          "range": true,
+          "legendFormat": "{{queue}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 15,
+      "title": "Disponibilidade dos workers",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "uniconnect-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"uniconnect-workers\"}",
+          "range": true,
+          "legendFormat": "__auto"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
     }
   ],
   "preload": false,
-  "refresh": "",
+  "refresh": "15s",
   "schemaVersion": 40,
   "tags": [],
   "templating": {
     "list": []
   },
   "time": {
-    "from": "now-6h",
+    "from": "now-15m",
     "to": "now"
   },
   "timepicker": {},
   "timezone": "browser",
   "title": "UniConnect - Observabilidade",
   "uid": "eg7ak6meuywowf",
-  "version": 1,
+  "version": 2,
   "weekStart": ""
 }

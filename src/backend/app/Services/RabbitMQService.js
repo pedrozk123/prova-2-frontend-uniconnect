@@ -1,3 +1,4 @@
+import MetricsService from './MetricsService.js';
 import amqp from 'amqplib';
 
 const queues = Object.freeze({
@@ -107,6 +108,7 @@ export default class RabbitMQService {
         );
 
         await channel.waitForConfirms();
+        MetricsService.published(queue, job);
 
         console.log(
             `[RABBITMQ] ${job} publicado em ${queue}`
@@ -120,6 +122,7 @@ export default class RabbitMQService {
 
         const channel = await this.connect();
 
+        await MetricsService.listen();
         await channel.prefetch(1);
 
         await channel.consume(queue, async message => {
@@ -127,6 +130,7 @@ export default class RabbitMQService {
                 return;
             }
 
+            const finish = MetricsService.startJob(queue);
             try {
                 const payload = JSON.parse(
                     message.content.toString()
@@ -139,6 +143,7 @@ export default class RabbitMQService {
                 await handler(payload);
 
                 channel.ack(message);
+                finish('success');
             } catch (error) {
                 console.error(
                     `[WORKER:${queue}]`,
@@ -146,6 +151,7 @@ export default class RabbitMQService {
                 );
 
                 channel.nack(message, false, false);
+                finish('failure');
             }
         });
     }
@@ -168,6 +174,7 @@ export default class RabbitMQService {
     }
 
     static async consumeChat(handler) {
+        await MetricsService.listen();
         const channel = await this.connect();
 
         const { queue } = await channel.assertQueue('', {

@@ -1,3 +1,4 @@
+import MetricsService from './MetricsService.js';
 import { randomUUID } from 'node:crypto';
 
 import RedisService from './RedisService.js';
@@ -14,6 +15,7 @@ export default class ListCacheService {
         const cached = await RedisService.get(key);
 
         if (cached !== null) {
+            MetricsService.cache(entity, 'HIT');
             console.log(`[CACHE HIT] ${key}`);
 
             return {
@@ -22,6 +24,7 @@ export default class ListCacheService {
             };
         }
 
+        MetricsService.cache(entity, 'MISS');
         console.log(`[CACHE MISS] ${key}`);
 
         const data = await loader();

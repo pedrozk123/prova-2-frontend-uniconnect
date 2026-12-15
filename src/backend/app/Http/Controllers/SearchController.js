@@ -1,3 +1,4 @@
+import MetricsService from '../../Services/MetricsService.js';
 import { z } from 'zod';
 
 import RedisService from '../../Services/RedisService.js';
@@ -41,6 +42,7 @@ export default class SearchController {
         const cached = await RedisService.get(key);
 
         if (cached !== null) {
+            MetricsService.cache('search_users', 'HIT');
             console.log(`[CACHE HIT] ${key}`);
 
             res.set('X-Cache', 'HIT');
@@ -51,6 +53,7 @@ export default class SearchController {
             });
         }
 
+        MetricsService.cache('search_users', 'MISS');
         console.log(`[CACHE MISS] ${key}`);
 
         const users =
